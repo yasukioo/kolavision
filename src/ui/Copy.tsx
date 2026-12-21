@@ -183,7 +183,7 @@ export const Platform = forwardRef<HTMLDivElement, {onTop: () => void}>(function
             <a data-hot className="underline" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">
               CC BY 4.0
             </a>
-            （已压缩并调整材质）
+            （已压缩、去除原贴图并重新着色）
           </p>
           <div className="pointer-events-auto mt-3 flex items-center justify-between gap-3">
             <div className="flex flex-wrap gap-2">

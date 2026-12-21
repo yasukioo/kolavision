@@ -35,9 +35,10 @@ function slab(pts: [number, number][], depth: number, bevel = 0.06) {
  * Surface detail for the airframe without any image file: irregular panels with their own shade and a fine joint
  * line, a darker camouflage patch on top, speckled wear, and soot around the engines. Positions are the jet's own.
  */
-function paintedSkin(m: THREE.MeshStandardMaterial) {
+function paintedSkin(m: THREE.MeshStandardMaterial, toJet = new THREE.Matrix4()) {
   m.onBeforeCompile = (sh) => {
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSkin;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSkin = position;');
+    sh.uniforms.uToJet = {value: toJet}; // model files store positions in their own units
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSkin;\nuniform mat4 uToJet;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSkin = (uToJet * vec4(position, 1.0)).xyz;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>\nvarying vec3 vSkin;\n${NOISE}`)
       .replace(
@@ -244,16 +245,6 @@ export async function loadJetModel(jet: THREE.Group) {
   const nose = glass.getCenter(new THREE.Vector3()).sub(centre).setY(0);
   if (Math.abs(nose.x) > Math.abs(nose.z)) nose.set(Math.sign(nose.x), 0, 0);
   else nose.set(0, 0, Math.sign(nose.z));
-  const seen = new Set<THREE.Material>();
-  scene.traverse((o) => {
-    const mesh = o as THREE.Mesh;
-    const m = mesh.material as THREE.MeshStandardMaterial | undefined;
-    if (!mesh.isMesh || !m || seen.has(m) || m.name.toLowerCase() === 'glass') return;
-    seen.add(m);
-    m.color.multiply(new THREE.Color(0.5, 0.54, 0.58));
-    m.metalness = Math.min(m.metalness, 0.35);
-    m.roughness = Math.max(m.roughness, 0.5);
-  });
   scene.position.sub(centre);
   const turn = new THREE.Group();
   turn.add(scene);
@@ -261,6 +252,16 @@ export async function loadJetModel(jet: THREE.Group) {
   turn.scale.setScalar(18.3 / Math.max(size.x, size.z));
   jet.clear();
   jet.add(turn);
+  // the file carries flat colours only; paint the grey surfaces with the same skin as the built-in airframe
+  jet.updateMatrixWorld(true);
+  const toJet = jet.matrixWorld.clone().invert();
+  turn.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    const m = mesh.material as THREE.MeshStandardMaterial;
+    if (/glass|side_color|engine/i.test(m.name) || m.color.r < 0.1) return;
+    mesh.material = paintedSkin(m.clone(), toJet.clone().multiply(mesh.matrixWorld));
+  });
   return true;
 }
 

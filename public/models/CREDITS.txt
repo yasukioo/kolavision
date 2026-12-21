@@ -2,4 +2,4 @@ fa18ef.glb
   "Boeing F/A-18E/F \"Super Hornet\"" by andertan (https://sketchfab.com/andertan)
   https://sketchfab.com/3d-models/boeing-fa-18ef-super-hornet-f71e9fea01e24fea9b1b380161d21d38
   Licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
-  Changes: materials converted to metallic-roughness and darkened, meshes simplified and compressed, textures re-encoded.
+  Changes: all original textures removed and surfaces given flat colours, meshes simplified and compressed.
