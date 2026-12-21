@@ -5,6 +5,8 @@ import {CAUSTIC, NOISE} from './glsl';
 export const MU = {
   uTime: {value: 0},
   uCausticK: {value: 1},
+  /** 0..1: how far the wireframe has spread over the land on one side of the river */
+  uWire: {value: 0},
 };
 
 /**
@@ -18,7 +20,8 @@ export function patchStandard(mat: THREE.MeshStandardMaterial, opts: {grid?: boo
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, MU);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vWPos;')
+      .replace('#include <common>', `#include <common>\nvarying vec3 vWPos;${grid ? '\nattribute vec2 aCell;\nvarying vec2 vCell;' : ''}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>${grid ? '\nvCell = aCell;' : ''}`)
       .replace(
         '#include <project_vertex>',
         `#include <project_vertex>
@@ -33,6 +36,7 @@ export function patchStandard(mat: THREE.MeshStandardMaterial, opts: {grid?: boo
         '#include <common>',
         `#include <common>
 varying vec3 vWPos;
+${grid ? 'varying vec2 vCell;\nuniform float uWire;' : ''}
 uniform float uTime;
 uniform float uCausticK;
 ${NOISE}
@@ -90,6 +94,25 @@ ${
       .replace(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
+${
+  grid
+    ? `if (uWire > 0.001) {
+  // same centre line as riverX() in noise.ts; the wire side is the one on the right of the screen (−x)
+  float rx = 70.0 + 150.0 * sin(vWPos.z * 0.0019 + 0.4) + 60.0 * sin(vWPos.z * 0.0047);
+  float edge = rx - (1.0 - uWire) * 2600.0;
+  if (vWPos.x < edge) {
+    vec3 g = vec3(vCell, vCell.x + vCell.y); // the two grid directions and the cell diagonal
+    vec3 d = abs(fract(g - 0.5) - 0.5) / max(fwidth(g), vec3(1e-4));
+    float line = 1.0 - smoothstep(0.4, 1.4, min(min(d.x, d.y), d.z));
+    // far away the cells shrink below a few pixels: settle to an even tint instead of shimmering
+    line = mix(line, 0.3, smoothstep(0.12, 0.45, max(fwidth(vCell.x), fwidth(vCell.y))));
+    float border = 1.0 - smoothstep(0.0, 2.5 * fwidth(vWPos.x) + 1.0, edge - vWPos.x);
+    diffuseColor.rgb = vec3(0.0);
+    totalEmissiveRadiance = mix(vec3(0.004, 0.022, 0.045), vec3(0.09, 0.55, 0.8), line) + vec3(0.5, 0.9, 1.1) * border;
+  }
+}`
+    : ''
+}
 {
   float under = smoothstep(0.3, -1.5, vWPos.y);
   if (under > 0.0) {

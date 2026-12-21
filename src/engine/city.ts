@@ -31,7 +31,6 @@ export class City {
   private fleet: Car[] = [];
   private trees: THREE.InstancedMesh[] = [];
   private bushes: THREE.InstancedMesh[] = [];
-  private sparse = false;
   private m = new THREE.Matrix4();
   private q = new THREE.Quaternion();
   private v = new THREE.Vector3();
@@ -46,15 +45,8 @@ export class City {
     this.traffic(r, roads);
   }
 
-  /** foliage is left out of the wireframe view: thousands of crossed cards would only be noise */
-  showPlants(on: boolean) {
-    for (const m of this.trees) m.visible = on;
-    for (const m of this.bushes) m.visible = on && !this.sparse;
-  }
-
   /** for slow machines: no shrubs, and only part of every stand of trees */
   lowDetail() {
-    this.sparse = true;
     for (const m of this.bushes) m.visible = false;
     for (const m of this.trees) m.count = Math.ceil(m.count * 0.55);
   }

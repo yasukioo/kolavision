@@ -75,14 +75,18 @@ export class Terrain {
     geo.rotateX(-Math.PI / 2);
     const pos = geo.attributes.position as THREE.BufferAttribute;
     this.ys = new Float32Array(pos.count);
+    const cell = new Float32Array(pos.count * 2); // grid indices: the shader draws the triangle edges from them
     for (let j = 0; j < zs.length; j++) {
       for (let i = 0; i < xs.length; i++) {
         const k = j * xs.length + i;
         const y = height(xs[i], zs[j]);
         this.ys[k] = y;
+        cell[k * 2] = i;
+        cell[k * 2 + 1] = j;
         pos.setXYZ(k, xs[i], y, zs[j]);
       }
     }
+    geo.setAttribute('aCell', new THREE.BufferAttribute(cell, 2));
     geo.computeVertexNormals();
     const nrm = geo.attributes.normal as THREE.BufferAttribute;
     const colors = new Float32Array(pos.count * 3);
