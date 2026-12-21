@@ -3,5 +3,3 @@ dist
 *.local
 .DS_Store
 
-# third-party model, CC BY-NC-SA 4.0: local preview only, not to be published without the author's permission
-public/models/

@@ -174,6 +174,17 @@ export const Platform = forwardRef<HTMLDivElement, {onTop: () => void}>(function
               ))}
             </div>
           </Tier>
+          <p className="pointer-events-auto mt-2 text-right text-[9.5px] text-pearl/45">
+            战机模型：
+            <a data-hot className="underline" href="https://sketchfab.com/3d-models/boeing-fa-18ef-super-hornet-f71e9fea01e24fea9b1b380161d21d38" target="_blank" rel="noreferrer">
+              F/A-18E/F “Super Hornet” by andertan
+            </a>
+            ，
+            <a data-hot className="underline" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">
+              CC BY 4.0
+            </a>
+            （已压缩并调整材质）
+          </p>
           <div className="pointer-events-auto mt-3 flex items-center justify-between gap-3">
             <div className="flex flex-wrap gap-2">
               {LINKS.contact && (

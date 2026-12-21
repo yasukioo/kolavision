@@ -225,7 +225,7 @@ export function buildJet() {
  * Resolves false, leaving the built-in jet, when there is no file.
  */
 export async function loadJetModel(jet: THREE.Group) {
-  const res = await fetch(`${import.meta.env.BASE_URL}models/fa18f.glb`);
+  const res = await fetch(`${import.meta.env.BASE_URL}models/fa18ef.glb`);
   // a dev server answers a missing file with its HTML page
   if (!res.ok || res.headers.get('content-type')?.includes('text/html')) return false;
   const loader = new GLTFLoader();
@@ -239,11 +239,21 @@ export async function loadJetModel(jet: THREE.Group) {
   const glass = new THREE.Box3();
   scene.traverse((o) => {
     const mesh = o as THREE.Mesh;
-    if (mesh.isMesh && (mesh.material as THREE.Material).name === 'Glass') glass.expandByObject(mesh);
+    if (mesh.isMesh && (mesh.material as THREE.Material).name.toLowerCase() === 'glass') glass.expandByObject(mesh);
   });
   const nose = glass.getCenter(new THREE.Vector3()).sub(centre).setY(0);
   if (Math.abs(nose.x) > Math.abs(nose.z)) nose.set(Math.sign(nose.x), 0, 0);
   else nose.set(0, 0, Math.sign(nose.z));
+  const seen = new Set<THREE.Material>();
+  scene.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    const m = mesh.material as THREE.MeshStandardMaterial | undefined;
+    if (!mesh.isMesh || !m || seen.has(m) || m.name.toLowerCase() === 'glass') return;
+    seen.add(m);
+    m.color.multiply(new THREE.Color(0.5, 0.54, 0.58));
+    m.metalness = Math.min(m.metalness, 0.35);
+    m.roughness = Math.max(m.roughness, 0.5);
+  });
   scene.position.sub(centre);
   const turn = new THREE.Group();
   turn.add(scene);
