@@ -1,4 +1,4 @@
-import {forwardRef, useEffect, useRef, useState} from 'react';
+import {forwardRef, useState} from 'react';
 import icon from '../assets/kola-app-icon.svg';
 import {BRAND, CHAPTERS, NAV} from '../content';
 
@@ -131,49 +131,6 @@ export const Gauge = forwardRef<HTMLDivElement>(function Gauge(_, ref) {
     </div>
   );
 });
-
-/** custom cursor: a ring that swells over controls */
-export function Cursor() {
-  const ring = useRef<HTMLDivElement>(null);
-  const dot = useRef<HTMLDivElement>(null);
-  const [enabled] = useState(() => typeof window !== 'undefined' && matchMedia('(hover: hover) and (pointer: fine)').matches);
-  useEffect(() => {
-    if (!enabled) return;
-    document.body.classList.add('custom-cursor');
-    let x = innerWidth / 2;
-    let y = innerHeight / 2;
-    let rx = x;
-    let ry = y;
-    let raf = 0;
-    const move = (e: PointerEvent) => {
-      x = e.clientX;
-      y = e.clientY;
-      const t = e.target as HTMLElement | null;
-      ring.current?.classList.toggle('hot', !!t?.closest('[data-hot],button,a'));
-    };
-    const loop = () => {
-      raf = requestAnimationFrame(loop);
-      rx += (x - rx) * 0.2;
-      ry += (y - ry) * 0.2;
-      if (ring.current) ring.current.style.transform = `translate3d(${rx}px, ${ry}px, 0)`;
-      if (dot.current) dot.current.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-    };
-    window.addEventListener('pointermove', move);
-    raf = requestAnimationFrame(loop);
-    return () => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener('pointermove', move);
-      document.body.classList.remove('custom-cursor');
-    };
-  }, [enabled]);
-  if (!enabled) return null;
-  return (
-    <>
-      <div ref={ring} className="cursor" aria-hidden />
-      <div ref={dot} className="cursor-dot" aria-hidden />
-    </>
-  );
-}
 
 export function Loader({progress, ready}: {progress: number; ready: boolean}) {
   return (

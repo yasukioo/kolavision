@@ -2,7 +2,7 @@ import Lenis from 'lenis';
 import {Component, useCallback, useEffect, useRef, useState, type ReactNode} from 'react';
 import {BRAND, CHAPTERS, SCROLL_VH, blockState, chapterAt} from './content';
 import {Engine} from './engine/Engine';
-import {Counter, Cursor, Gauge, Loader, Nav, Rail, ScrollCue} from './ui/Chrome';
+import {Counter, Gauge, Loader, Nav, Rail, ScrollCue} from './ui/Chrome';
 import {CopyBlocks, Platform} from './ui/Copy';
 
 class Boundary extends Component<{children: ReactNode}, {failed: boolean}> {
@@ -180,7 +180,6 @@ function Experience() {
       <ScrollCue ref={cueRef} />
       <Gauge ref={gaugeRef} />
       <Counter ref={barRef} active={active} />
-      <Cursor />
       {failed && <Fallback />}
       <Loader progress={loadP} ready={ready} />
     </>
