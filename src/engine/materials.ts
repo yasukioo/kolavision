@@ -121,13 +121,13 @@ ${
   if (inside > 0.0) {
     vec3 g = vec3(vCell, vCell.x + vCell.y); // the two grid directions and the cell diagonal
     vec3 d = abs(fract(g - 0.5) - 0.5) / max(fwidth(g), vec3(1e-4));
-    float line = 1.0 - smoothstep(0.1, 0.95, min(min(d.x, d.y), d.z)); // about one pixel wide
+    float line = 1.0 - smoothstep(0.0, 0.75, min(min(d.x, d.y), d.z)); // hair thin
     // far away the cells shrink below a few pixels: settle to an even tint instead of shimmering
     line = mix(line, 0.14, smoothstep(0.12, 0.45, max(fwidth(vCell.x), fwidth(vCell.y))));
     float border = 1.0 - smoothstep(0.0, 2.5 * fwidth(vWPos.x) + 1.0, inside);
     diffuseColor.rgb = vec3(0.0);
-    // black edges on a pale ground (emissive, so the light does not tint it)
-    totalEmissiveRadiance = mix(vec3(0.5, 0.53, 0.55), vec3(0.0), max(line, border));
+    // white edges on black (emissive, so the light does not tint it)
+    totalEmissiveRadiance = mix(vec3(0.0), vec3(0.55), max(line, border));
   }
 }`
     : clear
