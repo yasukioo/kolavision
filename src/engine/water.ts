@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {NOISE, SKY, SKY_PARS} from './glsl';
+import {MU, WIRE_SIDE} from './materials';
 import {U} from './uniforms';
 
 const VERT = /* glsl */ `
@@ -42,10 +43,18 @@ float detail(vec2 p) {
   return vnoise(p * 0.55 + vec2(uTime * 0.35, -uTime * 0.21)) * 0.12 + vnoise(p * 1.9 + vec2(-uTime * 0.6, uTime * 0.5)) * 0.04;
 }
 
+uniform float uWire;
+${WIRE_SIDE}
+
+/** 1 where the land has been taken away for the wireframe: the water there behaves like the river */
+float onWire(vec2 p) {
+  return uWire > 0.001 ? smoothstep(-40.0, 0.0, wireSide(vec3(p.x, 0.0, p.y), uWire)) * (1.0 - smoothstep(-20.0, 260.0, p.y)) : 0.0;
+}
+
 // same centre line as riverX() in noise.ts
 float inRiver(vec2 p) {
   float rx = 70.0 + 150.0 * sin(p.y * 0.0019 + 0.4) + 60.0 * sin(p.y * 0.0047);
-  return (1.0 - smoothstep(70.0, 150.0, abs(p.x - rx))) * (1.0 - smoothstep(-20.0, 260.0, p.y));
+  return max((1.0 - smoothstep(70.0, 150.0, abs(p.x - rx))) * (1.0 - smoothstep(-20.0, 260.0, p.y)), onWire(p));
 }
 
 vec3 surfaceNormal(vec2 p, float dist) {
@@ -114,7 +123,7 @@ void main() {
     vec3 refl = skyColor(R);
     // the narrow river does not mirror the sun itself: that glint flickers on every ripple
     refl = mix(refl, min(refl, uHorizon), inRiver(vW.xz));
-    float depth = waterDepth(vW.xz);
+    float depth = max(waterDepth(vW.xz), 5.0 * onWire(vW.xz));
     vec3 deep = vec3(0.004, 0.028, 0.06);
     vec3 shallow = vec3(0.03, 0.26, 0.27);
     vec3 body = mix(shallow, deep, smoothstep(0.5, 32.0, depth));
@@ -163,6 +172,7 @@ export class Water {
       uDepthRegion: {value: region},
       uShip: {value: new THREE.Vector4(0, 0, -1, 0)},
       uShipOn: {value: 0},
+      uWire: MU.uWire,
     };
     const mat = new THREE.ShaderMaterial({uniforms: this.uniforms, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, fog: true});
     // finely divided near the centre, coarse far out: two 80 km triangles interpolate depth so poorly that the

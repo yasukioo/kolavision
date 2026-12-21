@@ -67,7 +67,19 @@ ${CAUSTIC}`,
         `#include <color_fragment>
 ${
   grid
-    ? `{
+    ? `// wire side: nothing but the triangle edges, the water below shows through everywhere else
+bool onWire = uWire > 0.001 && wireSide(vWPos, uWire) > 0.0;
+if (onWire) {
+  // far away, keep only every 2nd, 4th, 8th … grid line so the net stays open instead of closing into a black sheet
+  float stride = exp2(ceil(log2(max(max(fwidth(vCell.x), fwidth(vCell.y)) * 7.0, 1.0))));
+  vec2 c = vCell / stride;
+  vec3 g = vec3(c, c.x + c.y); // the two grid directions and the cell diagonal
+  vec3 d = abs(fract(g - 0.5) - 0.5) / max(fwidth(g), vec3(1e-4));
+  float line = 1.0 - smoothstep(0.25, 1.0, min(min(d.x, d.y), d.z));
+  if (line < 0.25) discard;
+  diffuseColor = vec4(0.0, 0.0, 0.0, line);
+}
+{
   // ground cover finer than the mesh: fields, scrub, broken rock
   float a = fbm3(vWPos.xz * 0.011);
   float b = fbm3(vWPos.xz * 0.07 + 31.0);
@@ -95,6 +107,7 @@ ${
     : ''
 }`,
       )
+      .replace('#include <opaque_fragment>', `${grid ? 'if (onWire) outgoingLight = vec3(0.0);' : ''}\n#include <opaque_fragment>`)
       .replace(
         '#include <normal_fragment_maps>',
         `#include <normal_fragment_maps>
@@ -116,20 +129,7 @@ ${
         `#include <emissivemap_fragment>
 ${
   grid
-    ? `if (uWire > 0.001) {
-  float inside = wireSide(vWPos, uWire);
-  if (inside > 0.0) {
-    vec3 g = vec3(vCell, vCell.x + vCell.y); // the two grid directions and the cell diagonal
-    vec3 d = abs(fract(g - 0.5) - 0.5) / max(fwidth(g), vec3(1e-4));
-    float line = 1.0 - smoothstep(0.0, 0.75, min(min(d.x, d.y), d.z)); // hair thin
-    // far away the cells shrink below a few pixels: settle to an even tint instead of shimmering
-    line = mix(line, 0.14, smoothstep(0.12, 0.45, max(fwidth(vCell.x), fwidth(vCell.y))));
-    float border = 1.0 - smoothstep(0.0, 2.5 * fwidth(vWPos.x) + 1.0, inside);
-    diffuseColor.rgb = vec3(0.0);
-    // white edges on black (emissive, so the light does not tint it)
-    totalEmissiveRadiance = mix(vec3(0.0), vec3(0.55), max(line, border));
-  }
-}`
+    ? ''
     : clear
 }
 {
@@ -147,6 +147,8 @@ ${
 `,
       );
   };
+  // the wire edges are thinner than a pixel: let multisampling soften them
+  if (grid) mat.alphaToCoverage = true;
   mat.customProgramCacheKey = () => `patched-${grid ? 'g' : 'n'}-${windows ? 'w' : 'n'}${opts.span ? 's' : ''}-${cs}`;
   return mat;
 }
