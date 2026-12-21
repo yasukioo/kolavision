@@ -165,6 +165,107 @@ body {
   scrollbar-width: none;
 }
 
+/* platform architecture: one colour per layer */
+.arch-head {
+  text-align: center;
+  border-radius: 14px;
+  padding: 14px 12px 12px;
+  background: linear-gradient(135deg, #16366a, #0f5a8a);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+.tier {
+  position: relative;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--tone) 55%, transparent);
+  background: color-mix(in srgb, var(--tone) 9%, transparent);
+  padding: 16px 8px 8px;
+  margin-top: 4px;
+}
+.tier-violet {
+  --tone: #b69cff;
+}
+.tier-blue {
+  --tone: #6fc3ff;
+}
+.tier-green {
+  --tone: #67dfa3;
+}
+.tier-amber {
+  --tone: #ffb866;
+}
+.tier-tag {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  border-radius: 999px;
+  padding: 2px 11px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: #06182c;
+  background: var(--tone);
+}
+.node {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  border-radius: 9px;
+  padding: 8px 8px 7px;
+  text-align: center;
+  background: color-mix(in srgb, var(--tone) 17%, rgba(4, 20, 34, 0.35));
+  transition: background-color 0.3s, transform 0.3s;
+}
+.glass-card .node:hover {
+  background: color-mix(in srgb, var(--tone) 30%, rgba(4, 20, 34, 0.35));
+  transform: translateY(-1px);
+}
+.node-ext {
+  background: transparent;
+  border: 1px dashed color-mix(in srgb, var(--tone) 50%, transparent);
+}
+.node-name {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+.node-note {
+  font-size: 11px;
+  color: rgba(238, 244, 248, 0.72);
+}
+.flow {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  height: 13px;
+}
+.flow-labelled {
+  height: 30px;
+}
+.flow-line {
+  display: block;
+  width: 2px;
+  height: 100%;
+  background: linear-gradient(180deg, transparent, rgba(160, 220, 255, 0.95), transparent) 0 0 / 2px 14px;
+  animation: flow 1.2s linear infinite;
+}
+.flow-up {
+  animation-direction: reverse;
+}
+.flow-label {
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  color: rgba(238, 244, 248, 0.68);
+}
+@keyframes flow {
+  to {
+    background-position: 0 14px;
+  }
+}
+
 .cursor {
   position: fixed;
   left: 0;
@@ -220,7 +321,8 @@ body {
   animation: cue 2.4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
 }
 @media (prefers-reduced-motion: reduce) {
-  .cue-line {
+  .cue-line,
+  .flow-line {
     animation: none;
   }
 }

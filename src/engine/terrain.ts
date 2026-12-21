@@ -3,17 +3,30 @@ import {patchStandard} from './materials';
 import {coastZ, fbm, height, perlin} from './noise';
 import {rng, smoothstep} from './util';
 
-export const TERRAIN = {minX: -9000, maxX: 9000, minZ: -14000, maxZ: 6000, segX: 420, segZ: 470};
-/** the water reads its depth from this window around the coast */
-export const DEPTH_REGION = new THREE.Vector4(-9000, -2600, 18000, 6400);
+export const TERRAIN = {minX: -9000, maxX: 9000, minZ: -14000, maxZ: 6000};
+/** the water reads its depth from this window around the coast and up the river */
+export const DEPTH_REGION = new THREE.Vector4(-9000, -9000, 18000, 12800);
+
+/** grid lines: `fine` metres apart inside [a, b], opening out to 90 m far away */
+function axis(min: number, max: number, a: number, b: number, fine: number) {
+  const v: number[] = [];
+  let x = min;
+  while (x < max) {
+    v.push(x);
+    const away = x < a ? a - x : x > b ? x - b : 0;
+    x += Math.min(90, fine + away * 0.06);
+  }
+  v.push(max);
+  return v;
+}
 
 const C = (hex: string) => new THREE.Color(hex);
 const COL = {
   seabedDeep: C('#3f544f'),
   seabed: C('#8a8566'),
   sand: C('#d9cba2'),
-  grass: C('#66733f'),
-  meadow: C('#8c8a55'),
+  grass: C('#557036'),
+  meadow: C('#77884a'),
   forest: C('#34472d'),
   paved: C('#7b7a72'),
   rock: C('#6e6a63'),
@@ -24,16 +37,52 @@ const COL = {
 export class Terrain {
   readonly mesh: THREE.Mesh;
   readonly depthTex: THREE.DataTexture;
-  readonly city: THREE.InstancedMesh;
   readonly rocks: THREE.InstancedMesh;
 
+  private xs: number[] = [];
+  private zs: number[] = [];
+  private ys = new Float32Array(0);
+
+  /** height of the rendered mesh (not the analytic field), so things stand exactly on it */
+  surface(x: number, z: number) {
+    const find = (a: number[], v: number) => {
+      let lo = 0;
+      let hi = a.length - 1;
+      while (hi - lo > 1) {
+        const m = (lo + hi) >> 1;
+        if (a[m] <= v) lo = m;
+        else hi = m;
+      }
+      return lo;
+    };
+    const i = find(this.xs, x);
+    const j = find(this.zs, z);
+    const u = (x - this.xs[i]) / (this.xs[i + 1] - this.xs[i]);
+    const v = (z - this.zs[j]) / (this.zs[j + 1] - this.zs[j]);
+    const n = this.xs.length;
+    const a = this.ys[j * n + i];
+    const b = this.ys[(j + 1) * n + i];
+    const c = this.ys[(j + 1) * n + i + 1];
+    const d = this.ys[j * n + i + 1];
+    return u + v <= 1 ? a + u * (d - a) + v * (b - a) : c + (1 - u) * (b - c) + (1 - v) * (d - c);
+  }
+
   constructor() {
-    const {minX, maxX, minZ, maxZ, segX, segZ} = TERRAIN;
-    const geo = new THREE.PlaneGeometry(maxX - minX, maxZ - minZ, segX, segZ);
+    const {minX, maxX, minZ, maxZ} = TERRAIN;
+    const xs = (this.xs = axis(minX, maxX, -1800, 1800, 14));
+    const zs = (this.zs = axis(minZ, maxZ, -2400, 350, 14));
+    const geo = new THREE.PlaneGeometry(1, 1, xs.length - 1, zs.length - 1);
     geo.rotateX(-Math.PI / 2);
-    geo.translate((minX + maxX) / 2, 0, (minZ + maxZ) / 2);
     const pos = geo.attributes.position as THREE.BufferAttribute;
-    for (let i = 0; i < pos.count; i++) pos.setY(i, height(pos.getX(i), pos.getZ(i)));
+    this.ys = new Float32Array(pos.count);
+    for (let j = 0; j < zs.length; j++) {
+      for (let i = 0; i < xs.length; i++) {
+        const k = j * xs.length + i;
+        const y = height(xs[i], zs[j]);
+        this.ys[k] = y;
+        pos.setXYZ(k, xs[i], y, zs[j]);
+      }
+    }
     geo.computeVertexNormals();
     const nrm = geo.attributes.normal as THREE.BufferAttribute;
     const colors = new Float32Array(pos.count * 3);
@@ -60,7 +109,7 @@ export class Terrain {
         // paved ground under the city
         const inl = coastZ(x) - z;
         const urban = smoothstep(1350, 1050, Math.abs(x)) * smoothstep(90, 170, inl) * smoothstep(1450, 1150, inl) * smoothstep(75, 50, y);
-        c.lerp(COL.paved, urban * 0.75);
+        c.lerp(COL.paved, urban * 0.22);
       }
       colors[i * 3] = c.r;
       colors[i * 3 + 1] = c.g;
@@ -70,10 +119,11 @@ export class Terrain {
     const mat = patchStandard(new THREE.MeshStandardMaterial({vertexColors: true, roughness: 0.96, metalness: 0}), {grid: true});
     this.mesh = new THREE.Mesh(geo, mat);
     this.mesh.frustumCulled = false;
+    this.mesh.receiveShadow = true;
 
     // water depth (0 … 100 m in 8 bits) over the coastal window
     const W = 1024;
-    const H = 512;
+    const H = 1024;
     const data = new Uint8Array(W * H);
     for (let j = 0; j < H; j++) {
       for (let i = 0; i < W; i++) {
@@ -89,54 +139,8 @@ export class Terrain {
     this.depthTex.wrapS = this.depthTex.wrapT = THREE.ClampToEdgeWrapping;
     this.depthTex.needsUpdate = true;
 
-    this.city = buildCity();
     this.rocks = buildRocks();
   }
-}
-
-/** a coastal city at the mouth of the valley: towers in the centre, low blocks at the edges */
-function buildCity() {
-  const r = rng(7);
-  const box = new THREE.BoxGeometry(1, 1, 1);
-  box.translate(0, 0.5, 0);
-  const mat = patchStandard(new THREE.MeshStandardMaterial({color: '#ffffff', roughness: 0.6, metalness: 0.1}), {windows: true});
-  const N = 900;
-  const mesh = new THREE.InstancedMesh(box, mat, N);
-  const m = new THREE.Matrix4();
-  const s = new THREE.Vector3();
-  const p = new THREE.Vector3();
-  const col = new THREE.Color();
-  const tones = ['#cfd3d6', '#b9bfc4', '#ddd6c8', '#a8a49c', '#c9b9a4', '#8d979f'];
-  const rot = 0.14;
-  const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rot);
-  let n = 0;
-  // plots on a rotated street grid; every fifth line is left open as an avenue
-  for (let i = -26; i <= 26; i++) {
-    for (let j = 0; j < 26 && n < N; j++) {
-      if ((i + 30) % 5 === 0 || j % 5 === 4 || r() < 0.14) continue;
-      const gx = i * 46;
-      const gz = -160 - j * 46;
-      const x = gx * Math.cos(rot) + gz * Math.sin(rot);
-      const z = -gx * Math.sin(rot) + gz * Math.cos(rot);
-      const y = height(x, z);
-      if (coastZ(x) - z < 130 || y < 2.5 || y > 60) continue;
-      if (Math.abs(height(x + 25, z) - y) + Math.abs(height(x, z + 25) - y) > 9) continue;
-      const centre = Math.exp(-((x + 260) ** 2) / (2 * 260 * 260) - ((z + 560) ** 2) / (2 * 260 * 260)) + 0.7 * Math.exp(-((x - 480) ** 2) / (2 * 170 * 170) - ((z + 480) ** 2) / (2 * 200 * 200));
-      if (r() > 0.45 + centre * 1.2 + 0.4 * Math.exp(-(x * x) / 640000)) continue;
-      let h = 8 + r() * 16 + centre * (25 + r() * r() * 150);
-      if (Math.abs(x - 60) < 130) h = Math.min(h, 42); // the flight line stays clear
-      p.set(x, y - 4, z);
-      s.set(22 + r() * 15, h + 4, 22 + r() * 15);
-      m.compose(p, q, s);
-      mesh.setMatrixAt(n, m);
-      col.set(tones[Math.floor(r() * tones.length)]);
-      mesh.setColorAt(n, col);
-      n++;
-    }
-  }
-  mesh.count = n;
-  mesh.frustumCulled = false;
-  return mesh;
 }
 
 /** boulders on the seabed around the submarine */

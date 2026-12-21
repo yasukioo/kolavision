@@ -83,6 +83,11 @@ export function valleyX(z: number) {
   return 260 * Math.sin(z * 0.00055 + 0.6) + 120 * Math.sin(z * 0.0013 + 2.1);
 }
 
+/** centre line of the river that runs through the middle of the city into the sea */
+export function riverX(z: number) {
+  return 70 + 150 * Math.sin(z * 0.0019 + 0.4) + 60 * Math.sin(z * 0.0047);
+}
+
 /** terrain height (m) at a world position */
 export function height(x: number, z: number) {
   const d = coastZ(x) - z; // > 0 inland
@@ -92,9 +97,17 @@ export function height(x: number, z: number) {
   const mtnMask = ss(1100, 3300, d);
   const mtn = Math.pow(ridged(x * 0.00034 + 11, z * 0.00034 - 5), 1.55) * 1250 * mtnMask * (1 - 0.82 * valley);
   const hills = (fbm(x * 0.0009, z * 0.0009, 5) * 0.5 + 0.5) * 150 * ss(0, 900, d) * (1 - 0.6 * valley);
-  const land = 3 + Math.max(0, d) * 0.011 + hills + mtn + fbm(x * 0.006, z * 0.006, 3) * 6 * ss(0, 300, d);
+  let land = 3 + Math.max(0, d) * 0.011 + hills + mtn + fbm(x * 0.006, z * 0.006, 3) * 6 * ss(0, 300, d);
+  // a flat flood plain along the river, which peters out in the mountains
+  const rd = Math.abs(x - riverX(z));
+  const run = 1 - ss(4800, 6500, d);
+  const flood = (1 - ss(130, 620, rd)) * run * ss(-60, 120, d);
+  land += (3.6 + Math.max(0, d) * 0.0012 - land) * flood;
   const shelf = Math.max(SEA_FLOOR, -5 - Math.max(0, -d) * 0.12);
   const sea = shelf + fbm(x * 0.0035, z * 0.0035, 4) * 7 * ss(0, 400, -d);
   const t = ss(-140, 170, d);
-  return sea + (land - sea) * t;
+  let h = sea + (land - sea) * t;
+  const channel = (1 - ss(34, 72, rd)) * run * ss(-220, -40, d);
+  if (h > -5) h += (-5 - h) * channel;
+  return h;
 }

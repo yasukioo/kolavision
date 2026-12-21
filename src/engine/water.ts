@@ -42,11 +42,18 @@ float detail(vec2 p) {
   return vnoise(p * 0.55 + vec2(uTime * 0.35, -uTime * 0.21)) * 0.12 + vnoise(p * 1.9 + vec2(-uTime * 0.6, uTime * 0.5)) * 0.04;
 }
 
+// same centre line as riverX() in noise.ts
+float inRiver(vec2 p) {
+  float rx = 70.0 + 150.0 * sin(p.y * 0.0019 + 0.4) + 60.0 * sin(p.y * 0.0047);
+  return (1.0 - smoothstep(70.0, 150.0, abs(p.x - rx))) * (1.0 - smoothstep(-20.0, 260.0, p.y));
+}
+
 vec3 surfaceNormal(vec2 p, float dist) {
+  float calmRiver = inRiver(p);
   float t = uTime;
   vec2 fw = fwidth(p);
   gPix = max(fw.x, fw.y);
-  p += (vec2(vnoise(p * 0.011), vnoise(p * 0.011 + 40.0)) - 0.5) * 75.0; // break up the regular crests
+  p += (vec2(vnoise(p * 0.011), vnoise(p * 0.011 + 40.0)) - 0.5) * 42.0; // break up the regular crests
   vec2 g = vec2(0.0);
   float far = 1.0 - smoothstep(1500.0, 9000.0, dist);
   g += wave(p, normalize(vec2(0.2, 1.0)), 95.0, 0.55, t) * far;
@@ -60,6 +67,7 @@ vec3 surfaceNormal(vec2 p, float dist) {
     float h0 = detail(p);
     g += vec2(detail(p + vec2(e, 0.0)) - h0, detail(p + vec2(0.0, e)) - h0) / e * fd;
   }
+  g *= 1.0 - 0.8 * calmRiver;
   // flatten the far field toward the horizon so it doesn't alias into noise
   g *= mix(0.35, 1.0, 1.0 - smoothstep(2000.0, 14000.0, dist));
   return normalize(vec3(-g.x, 1.0, -g.y));
@@ -77,16 +85,16 @@ float wakeFoam(vec2 xz) {
   vec2 dir = uShip.zw;
   float along = -dot(l, dir);              // metres behind the stern side
   float across = dot(l, vec2(-dir.y, dir.x));
-  if (along < -70.0 || along > 900.0) return 0.0;
+  if (along < -82.0 || along > 900.0) return 0.0;
   float behind = max(along - 40.0, 0.0);
   float fade = 1.0 - smoothstep(80.0, 900.0, behind);
   float n = vnoise(xz * 0.18 + uTime * 0.4) * 0.6 + vnoise(xz * 0.7 - uTime * 0.7) * 0.4;
   // turbulent centre trail
-  float trail = (1.0 - smoothstep(4.0 + behind * 0.035, 12.0 + behind * 0.06, abs(across))) * step(-40.0, along);
+  float trail = (1.0 - smoothstep(4.0 + behind * 0.035, 12.0 + behind * 0.06, abs(across))) * step(-50.0, along);
   // Kelvin arms at ~19.5°
   float arm = exp(-pow((abs(across) - behind * 0.354) / (3.0 + behind * 0.02), 2.0)) * step(0.0, behind);
   // bow wave along the hull
-  float hull = (1.0 - smoothstep(9.0, 15.0, abs(across))) * smoothstep(-70.0, -55.0, along) * (1.0 - smoothstep(30.0, 45.0, along));
+  float hull = (1.0 - smoothstep(9.0, 15.0, abs(across))) * smoothstep(-82.0, -66.0, along) * (1.0 - smoothstep(40.0, 58.0, along));
   return clamp((trail * 0.9 + arm * 0.6) * fade * smoothstep(0.25, 0.65, n) + hull * 0.5 * n, 0.0, 1.0) * uShipOn;
 }
 
@@ -119,6 +127,7 @@ void main() {
     float bands = smoothstep(0.55, 1.0, sin(depth * 2.2 - uTime * 1.3 + vnoise(vW.xz * 0.05) * 6.0));
     float fn = vnoise(vW.xz * 0.12 + uTime * 0.2);
     float foam = sh * (bands * 0.8 + (1.0 - smoothstep(0.0, 0.6, depth))) * smoothstep(0.25, 0.7, fn);
+    foam *= 1.0 - inRiver(vW.xz);
     foam = max(foam, wakeFoam(vW.xz));
     col = mix(col, vec3(0.92, 0.95, 0.96) * (0.6 + 0.5 * max(uSunDir.y, 0.0)), foam * 0.85);
   } else {

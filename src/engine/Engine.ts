@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {City} from './city';
 import {Clouds, DECK} from './clouds';
 import {MU} from './materials';
 import {Post} from './post';
@@ -15,6 +16,11 @@ export const SUB_POS = new THREE.Vector3(0, -45, 1900);
 
 /** three-quarter view: the bow swings toward the approaching camera */
 const SUB_YAW = 0.5;
+
+/** destroyer station and heading (unit vector in x, z) */
+const SHIP = {x: -92, z: 1250, dx: -0.85, dz: -0.527};
+/** direction toward the light that models the land: high and from the side (the visible sun stays over the sea) */
+const LAND_SUN = new THREE.Vector3(-0.62, 0.72, -0.3).normalize();
 
 const tick = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
 
@@ -38,6 +44,7 @@ export class Engine {
 
   private sky!: THREE.Mesh;
   private terrain!: Terrain;
+  private city!: City;
   private water!: Water;
   private clouds!: Clouds;
   private jet!: THREE.Group;
@@ -76,6 +83,9 @@ export class Engine {
     this.renderer = new THREE.WebGLRenderer({canvas, antialias: false, alpha: false, powerPreference: 'high-performance', stencil: false});
     this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
     this.renderer.toneMapping = THREE.NoToneMapping;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.autoUpdate = false; // the town and the sun do not move: one shadow render
     this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.25 : 1;
     this.scene.fog = this.fog;
   }
@@ -90,7 +100,8 @@ export class Engine {
     await tick();
 
     this.terrain = new Terrain();
-    this.scene.add(this.terrain.mesh, this.terrain.city, this.terrain.rocks);
+    this.city = new City(this.terrain);
+    this.scene.add(this.terrain.mesh, this.city.group, this.terrain.rocks);
     onProgress(0.45);
     await tick();
 
@@ -115,6 +126,19 @@ export class Engine {
     this.sun = new THREE.DirectionalLight(new THREE.Color(PAL.sun), 3.2);
     this.hemi = new THREE.HemisphereLight(new THREE.Color('#bcd3ee'), new THREE.Color('#4c4a3c'), 0.85);
     this.scene.add(this.sun, this.sun.target, this.hemi);
+
+    const sc = this.sun.shadow.camera;
+    sc.left = sc.bottom = -1500;
+    sc.right = sc.top = 1500;
+    sc.near = 100;
+    sc.far = 6000;
+    this.sun.castShadow = true;
+    this.sun.shadow.mapSize.set(4096, 4096);
+    this.sun.shadow.bias = -0.0004;
+    this.sun.shadow.normalBias = 1.2;
+    this.sun.target.position.set(0, 0, -800);
+    this.sun.position.copy(this.sun.target.position).addScaledVector(LAND_SUN, 3000);
+    this.renderer.shadowMap.needsUpdate = true;
 
     this.post = new Post();
     this.dpr = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -203,8 +227,6 @@ export class Engine {
     MU.uTime.value = t;
 
     // ---- sun + sky
-    this.sun.position.copy(cam.position).addScaledVector(U.uSunDir.value, 3000);
-    this.sun.target.position.copy(cam.position);
     this.sky.position.copy(cam.position);
     this.water.follow(cam.position);
 
@@ -235,12 +257,16 @@ export class Engine {
       this.jet.rotateZ(f.jRoll + Math.sin(t * 0.6) * 0.04 * calm);
     }
 
-    // ---- frigate steaming west across the bay
-    const sx = 260 - f.ship * 420 - t * 1.2;
-    this.ship.position.set(sx, Math.sin(t * 0.5) * 0.25, 2650);
-    this.ship.rotation.set(Math.sin(t * 0.43) * 0.008, Math.PI, Math.sin(t * 0.37) * 0.012);
-    this.water.uniforms.uShip.value.set(sx, 2650, -1, 0);
+    // ---- destroyer: three-quarter bow view off the flight line, steaming slowly
+    const along = (f.ship - 0.6) * 90 + Math.sin(t * 0.05) * 12;
+    const sx = SHIP.x * (this.w < this.h ? 0.3 : 1) + SHIP.dx * along; // portrait: nearer the flight line
+    const sz = SHIP.z + SHIP.dz * along;
+    this.ship.position.set(sx, Math.sin(t * 0.5) * 0.25, sz);
+    this.ship.rotation.set(0, Math.atan2(-SHIP.dz, SHIP.dx), 0);
+    this.ship.rotateX(Math.sin(t * 0.43) * 0.008);
+    this.water.uniforms.uShip.value.set(sx, sz, SHIP.dx, SHIP.dz);
     this.water.uniforms.uShipOn.value = 1;
+    this.city.update(dt);
 
     // ---- submarine: slow bob, spinning screw
     this.sub.position.set(SUB_POS.x, SUB_POS.y + Math.sin(t * 0.25) * 0.6, SUB_POS.z);

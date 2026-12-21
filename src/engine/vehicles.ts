@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {patchStandard} from './materials';
 
-// Procedural vehicles: a twin-tail jet, a frigate and a submarine, built from lathe / extrude primitives.
+// Procedural vehicles: an F/A-18 Hornet, an Arleigh Burke destroyer and a submarine, built from lathe / extrude primitives.
 
 const V2 = (x: number, y: number) => new THREE.Vector2(x, y);
 
@@ -26,158 +26,291 @@ function slab(pts: [number, number][], depth: number, bevel = 0.06) {
   return g;
 }
 
-// ------------------------------------------------------------------------------------------------ jet
+// ------------------------------------------------------------------------------------------------ F/A-18 Hornet
 
-/** a twin-engine, twin-tail fighter, ~18 m, nose toward −z */
+/**
+ * F/A-18 Hornet, about 17 m long and 12.3 m span, nose toward −z: leading-edge root extensions, trapezoid wing
+ * with wingtip Sidewinders, side intakes, twin outward-canted fins set ahead of the stabilators, close-set engines.
+ * Planforms are written as [x = out from the centre line, z = aft].
+ */
 export function buildJet() {
   const g = new THREE.Group();
-  const skin = new THREE.MeshStandardMaterial({color: '#8a949f', metalness: 0.55, roughness: 0.4});
-  const dark = new THREE.MeshStandardMaterial({color: '#3b4148', metalness: 0.6, roughness: 0.5});
-  const glass = new THREE.MeshStandardMaterial({color: '#1a2430', metalness: 0.9, roughness: 0.06});
+  const mat = (color: string, metalness = 0.35, roughness = 0.55) => new THREE.MeshStandardMaterial({color, metalness, roughness});
+  const skin = mat('#8d969f');
+  const belly = mat('#a7afb6');
+  const dark = mat('#4b535b', 0.5, 0.5);
+  const black = mat('#15181c', 0.6, 0.5);
+  const white = mat('#e6e8ea', 0.2, 0.4);
+  const glass = mat('#7a6a3c', 1.0, 0.08);
 
-  // fuselage along +y, then turned so the nose points −z
-  const body = lathe(
-    [
-      [0, 0],
-      [0.62, 0.05],
-      [0.95, 1.2],
-      [1.08, 4.5],
-      [1.05, 9.5],
-      [0.86, 12.6],
-      [0.55, 14.8],
-      [0.22, 16.6],
-      [0.0, 17.6],
-    ],
-    36,
-  );
-  body.scale(1.15, 1, 0.78);
-  body.rotateX(-Math.PI / 2);
-  body.translate(0, 0, 8.8);
-  g.add(new THREE.Mesh(body, skin));
+  /** a flat surface from a planform, mirrored to both sides */
+  const pair = (pts: [number, number][], thick: number, y: number, m: THREE.Material) => {
+    for (const side of [1, -1]) {
+      const geo = slab(
+        pts.map(([x, z]) => [x * side, z] as [number, number]),
+        thick,
+        thick * 0.3,
+      );
+      geo.rotateX(Math.PI / 2);
+      geo.translate(0, y, 0);
+      g.add(new THREE.Mesh(geo, m));
+    }
+  };
+  /** body of revolution along z from [radius, z] stations, squashed to an ellipse */
+  const tube = (stations: [number, number][], sx: number, sy: number, x: number, y: number, m: THREE.Material, seg = 28) => {
+    const geo = lathe(
+      stations.map(([r, z]) => [r, z] as [number, number]),
+      seg,
+    );
+    geo.rotateX(Math.PI / 2);
+    geo.scale(sx, sy, 1);
+    geo.translate(x, y, 0);
+    const mesh = new THREE.Mesh(geo, m);
+    g.add(mesh);
+    return mesh;
+  };
 
-  const canopy = new THREE.SphereGeometry(1, 24, 12);
-  canopy.scale(0.5, 0.48, 2.0);
-  canopy.translate(0, 0.62, -4.6);
+  // radome + forward fuselage, then the wide mid body
+  tube([[0.02, -8.55], [0.2, -8.0], [0.38, -7.2], [0.55, -6.0]], 1, 1, 0, 0, dark);
+  tube([[0.55, -6.0], [0.68, -4.6], [0.76, -2.6], [0.8, -0.5], [0.74, 1.5]], 1, 1.02, 0, 0, skin);
+  tube([[0.35, -2.8], [0.95, -1.0], [1.05, 1.5], [1.02, 4.5], [0.9, 6.4], [0.72, 7.2]], 1.45, 0.62, 0, -0.08, skin);
+  // canopy and dorsal spine
+  const canopy = new THREE.SphereGeometry(1, 28, 14);
+  canopy.scale(0.45, 0.55, 1.75);
+  canopy.translate(0, 0.58, -4.1);
   g.add(new THREE.Mesh(canopy, glass));
+  tube([[0.3, -3.0], [0.46, -1.0], [0.4, 2.0], [0.18, 4.8], [0.02, 5.6]], 1.1, 0.9, 0, 0.45, skin, 16);
 
-  // wings: a cranked delta, flat in xz
-  const wingR = slab(
-    [
-      [0.6, -2.6],
-      [2.2, -1.6],
-      [6.8, 2.3],
-      [6.8, 3.4],
-      [0.6, 4.6],
-    ],
-    0.2,
-  );
-  wingR.rotateX(Math.PI / 2);
-  const wingL = wingR.clone().scale(-1, 1, 1);
-  for (const w of [wingR, wingL]) {
-    w.translate(0, -0.1, 0);
-    g.add(new THREE.Mesh(w, skin));
-  }
-  const stabR = slab(
-    [
-      [0.9, 5.6],
-      [3.6, 7.4],
-      [3.6, 8.1],
-      [0.9, 8.6],
-    ],
-    0.14,
-  );
-  stabR.rotateX(Math.PI / 2);
-  const stabL = stabR.clone().scale(-1, 1, 1);
-  g.add(new THREE.Mesh(stabR, skin), new THREE.Mesh(stabL, skin));
+  // leading-edge root extensions, wing, stabilators
+  pair([[0.55, -5.0], [0.95, -3.6], [1.75, -0.6], [1.85, 0.4], [0.6, 0.6]], 0.1, 0.16, skin);
+  pair([[1.2, -0.5], [6.05, 2.25], [6.05, 3.85], [1.2, 4.0]], 0.17, 0.08, skin);
+  pair([[0.85, 5.3], [3.35, 7.25], [3.35, 8.2], [1.55, 8.35], [0.85, 7.6]], 0.11, -0.12, skin);
 
-  // twin canted fins
+  // twin fins, canted out, ahead of the stabilators
   for (const side of [-1, 1]) {
     const fin = slab(
       [
-        [4.2, 0],
-        [7.6, 0],
-        [8.4, 2.7],
-        [7.3, 2.7],
+        [2.6, 0],
+        [6.0, 0],
+        [6.55, 2.95],
+        [5.15, 2.95],
       ],
-      0.14,
+      0.11,
+      0.035,
     );
-    // shape x → z (aft), shape y → up
-    fin.rotateY(-Math.PI / 2);
-    fin.rotateZ(-side * 0.32);
-    fin.translate(side * 1.05, 0.4, 0);
+    fin.rotateY(-Math.PI / 2); // shape x → z (aft), shape y → up
+    fin.rotateZ(-side * 0.35);
+    fin.translate(side * 0.98, 0.28, 0);
     g.add(new THREE.Mesh(fin, skin));
   }
 
-  // engines + glowing nozzles
   for (const side of [-1, 1]) {
-    const nac = new THREE.CylinderGeometry(0.55, 0.62, 5.5, 20, 1, true);
-    nac.rotateX(Math.PI / 2);
-    nac.translate(side * 0.62, -0.25, 6.4);
-    g.add(new THREE.Mesh(nac, dark));
-    const glow = new THREE.CircleGeometry(0.4, 24);
-    glow.translate(side * 0.62, -0.25, 9.16);
-    const gm = new THREE.MeshBasicMaterial({color: new THREE.Color('#ff7a2e').multiplyScalar(2), side: THREE.DoubleSide});
-    g.add(new THREE.Mesh(glow, gm));
+    // intake trunk under the root extension, with a dark mouth and splitter plate
+    tube([[0.5, -1.9], [0.56, -0.5], [0.6, 2.0], [0.55, 4.6]], 0.85, 1.05, side * 1.02, -0.42, belly, 20);
+    const mouth = new THREE.CircleGeometry(0.46, 20);
+    mouth.scale(0.85, 1.05, 1);
+    mouth.rotateY(Math.PI);
+    mouth.translate(side * 1.02, -0.42, -1.91);
+    g.add(new THREE.Mesh(mouth, black));
+    // engine and nozzle petals
+    tube([[0.55, 4.4], [0.55, 6.8], [0.5, 7.5]], 1, 1, side * 0.55, -0.22, dark);
+    const nozzle = new THREE.CylinderGeometry(0.38, 0.49, 1.0, 16, 1, true);
+    nozzle.rotateX(Math.PI / 2);
+    nozzle.translate(side * 0.55, -0.22, 8.0);
+    g.add(new THREE.Mesh(nozzle, new THREE.MeshStandardMaterial({color: '#2e2b28', metalness: 0.8, roughness: 0.45, side: THREE.DoubleSide, flatShading: true})));
+    const glow = new THREE.CircleGeometry(0.34, 20);
+    glow.translate(side * 0.55, -0.22, 8.2);
+    g.add(new THREE.Mesh(glow, new THREE.MeshBasicMaterial({color: new THREE.Color('#ff7a2e').multiplyScalar(2), side: THREE.DoubleSide})));
+    // wingtip AIM-9 on its rail, and an AIM-120 under each wing
+    for (const [x, y, z0, len] of [
+      [side * 6.17, 0.08, 1.4, 3.0],
+      [side * 3.4, -0.45, 1.2, 3.4],
+    ]) {
+      tube([[0.01, z0], [0.1, z0 + 0.45], [0.1, z0 + len], [0.01, z0 + len + 0.05]], 1, 1, x, y, white, 10);
+      for (const roll of [Math.PI / 4, -Math.PI / 4]) {
+        const tail = new THREE.BoxGeometry(0.62, 0.025, 0.34);
+        tail.rotateZ(roll);
+        tail.translate(x, y, z0 + len - 0.2);
+        g.add(new THREE.Mesh(tail, dark));
+      }
+    }
+    const pylon = new THREE.BoxGeometry(0.12, 0.45, 1.6);
+    pylon.translate(side * 3.4, -0.2, 2.6);
+    g.add(new THREE.Mesh(pylon, skin));
   }
 
   // wingtip nav lights
-  const red = new THREE.MeshBasicMaterial({color: new THREE.Color('#ff3030').multiplyScalar(8)});
-  const green = new THREE.MeshBasicMaterial({color: new THREE.Color('#30ff70').multiplyScalar(8)});
-  const lamp = new THREE.SphereGeometry(0.09, 8, 6);
-  const l = new THREE.Mesh(lamp, red);
-  l.position.set(-6.85, -0.05, 2.9);
-  const r = new THREE.Mesh(lamp, green);
-  r.position.set(6.85, -0.05, 2.9);
-  g.add(l, r);
+  const lamp = new THREE.SphereGeometry(0.08, 8, 6);
+  for (const [x, c] of [
+    [-6.3, '#ff3030'],
+    [6.3, '#30ff70'],
+  ] as const) {
+    const m = new THREE.Mesh(lamp, new THREE.MeshBasicMaterial({color: new THREE.Color(c).multiplyScalar(8)}));
+    m.position.set(x, 0.08, 3.9);
+    g.add(m);
+  }
   return g;
 }
 
-// ------------------------------------------------------------------------------------------------ frigate
+// ------------------------------------------------------------------------------------------------ Arleigh Burke
 
-/** a ~130 m frigate, bow toward +x, waterline at y = 0 */
+/** lofted hull: stations along x (stern → bow) with deck height, deck half-beam and waterline half-beam */
+function loftHull(mat: THREE.Material) {
+  // x, deck y, deck half-beam, waterline half-beam
+  const st: [number, number, number, number][] = [
+    [-77, 5.6, 8.6, 7.6],
+    [-60, 5.6, 9.6, 8.6],
+    [-30, 5.8, 10, 9],
+    [-4, 8.6, 10, 8.9],
+    [20, 8.8, 9.8, 8.2],
+    [42, 9.4, 8.2, 5.6],
+    [58, 10.4, 5.6, 2.9],
+    [70, 11.6, 2.6, 0.9],
+    [77, 12.4, 0.12, 0.05],
+  ];
+  const ring = ([x, dy, db, wb]: [number, number, number, number]) => {
+    const rake = x > 40 ? (x - 40) * 0.12 : 0; // the stem rakes forward toward the deck
+    return [
+      [x + rake, dy, db],
+      [x, 0.6, wb],
+      [x - rake, -5, wb * 0.45],
+      [x - rake, -5, -wb * 0.45],
+      [x, 0.6, -wb],
+      [x + rake, dy, -db],
+    ];
+  };
+  const pos: number[] = [];
+  const quad = (a: number[], b: number[], c: number[], d: number[]) => pos.push(...a, ...b, ...c, ...a, ...c, ...d);
+  for (let i = 0; i < st.length - 1; i++) {
+    const p = ring(st[i]);
+    const q = ring(st[i + 1]);
+    for (let k = 0; k < 6; k++) quad(p[k], q[k], q[(k + 1) % 6], p[(k + 1) % 6]);
+  }
+  const s = ring(st[0]);
+  quad(s[0], s[1], s[4], s[5]);
+  quad(s[1], s[2], s[3], s[4]);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.computeVertexNormals();
+  return new THREE.Mesh(g, mat);
+}
+
+/** a deckhouse whose walls lean in (stealth tumblehome): footprint polygon [x, z], scaled at the top */
+function deckhouse(plan: [number, number][], y0: number, y1: number, taper: number, mat: THREE.Material) {
+  const cx = plan.reduce((a, p) => a + p[0], 0) / plan.length;
+  const top = plan.map(([x, z]) => [cx + (x - cx) * taper, z * taper]);
+  const pos: number[] = [];
+  const n = plan.length;
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    const a = [plan[i][0], y0, plan[i][1]];
+    const b = [plan[j][0], y0, plan[j][1]];
+    const c = [top[j][0], y1, top[j][1]];
+    const d = [top[i][0], y1, top[i][1]];
+    pos.push(...a, ...b, ...c, ...a, ...c, ...d);
+    pos.push(cx, y1, 0, ...d, ...c);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.computeVertexNormals();
+  return new THREE.Mesh(g, mat);
+}
+
+/**
+ * Arleigh Burke class destroyer, about 155 m, bow toward +x, waterline at y = 0: raised forecastle, 127 mm gun,
+ * fore and aft missile cells, four flat SPY-1 array faces, raked mast, two funnel blocks, aft flight deck.
+ */
 export function buildShip() {
   const g = new THREE.Group();
-  const grey = new THREE.MeshStandardMaterial({color: '#7d8690', metalness: 0.25, roughness: 0.6});
-  const deck = new THREE.MeshStandardMaterial({color: '#5d656e', metalness: 0.2, roughness: 0.8});
-  const L = 130;
-  const hull = new THREE.BoxGeometry(L, 13, 16, 40, 4, 6);
-  const pa = hull.attributes.position as THREE.BufferAttribute;
-  for (let i = 0; i < pa.count; i++) {
-    const x = pa.getX(i);
-    let y = pa.getY(i);
-    let z = pa.getZ(i);
-    const t = (x + L / 2) / L; // 0 stern … 1 bow
-    const bow = t > 0.6 ? 1 - Math.pow((t - 0.6) / 0.4, 1.7) : 1;
-    const keel = (y + 6.5) / 13; // 0 keel … 1 deck
-    z *= Math.max(0.02, bow) * (0.55 + 0.45 * Math.sqrt(keel));
-    if (t > 0.85 && y > 0) y += (t - 0.85) * 18; // sheer at the bow
-    pa.setXYZ(i, x, y, z);
-  }
-  hull.computeVertexNormals();
-  hull.translate(0, 2.5, 0);
-  g.add(new THREE.Mesh(hull, grey));
-  const blocks: [number, number, number, number, number, number][] = [
-    // x, y, z, w, h, d
-    [-6, 13, 0, 34, 8, 12.5],
-    [2, 19.5, 0, 16, 6, 10],
-    [-30, 12.5, 0, 18, 7, 11],
-    [26, 10.5, 0, 6, 3, 6],
-  ];
-  for (const [x, y, z, w, h, d] of blocks) {
-    const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), grey);
+  const mat = (color: string, roughness = 0.62, metalness = 0.25) => new THREE.MeshStandardMaterial({color, roughness, metalness, side: THREE.DoubleSide, flatShading: true});
+  const grey = mat('#6d7680');
+  const deck = mat('#555c64', 0.85);
+  const dark = mat('#2f343a', 0.8);
+  const array = mat('#b9b3a4', 0.55);
+  const white = mat('#e3e6e8', 0.5);
+  const box = (w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material) => {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
     b.position.set(x, y, z);
     g.add(b);
+    return b;
+  };
+  const rod = (a: [number, number, number], b: [number, number, number], r: number, m: THREE.Material) => {
+    const va = new THREE.Vector3(...a);
+    const vb = new THREE.Vector3(...b);
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.7, r, va.distanceTo(vb), 8), m);
+    c.position.lerpVectors(va, vb, 0.5);
+    c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), vb.clone().sub(va).normalize());
+    g.add(c);
+  };
+  g.add(loftHull(grey));
+
+  // foredeck: gun and the forward missile cells
+  g.add(deckhouse([[40, -2.6], [46, -2], [46, 2], [40, 2.6]], 9.2, 12.4, 0.62, grey));
+  rod([45, 11.3, 0], [52.5, 12.1, 0], 0.28, dark);
+  box(9, 0.5, 7, 32, 9.4, 0, dark);
+  for (let i = 0; i < 4; i++) box(0.25, 0.65, 7, 28.6 + i * 2.3, 9.4, 0, grey);
+
+  // forward deckhouse: octagonal in plan, so the four corner faces carry the SPY-1 arrays
+  const fwd: [number, number][] = [[-2, -5.5], [2, -9.4], [16, -9.4], [24, -4], [24, 4], [16, 9.4], [2, 9.4], [-2, 5.5]];
+  g.add(deckhouse(fwd, 8.4, 19, 0.82, grey));
+  for (const side of [-1, 1]) {
+    for (const [ax, az, bx, bz] of [
+      [16, 9.4, 24, 4],
+      [2, 9.4, -2, 5.5],
+    ]) {
+      const face = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.3, 0.3, 8), array);
+      const nx = Math.abs(bz - az);
+      const nz = Math.abs(bx - ax);
+      const dir = new THREE.Vector3(ax > bx ? -nx : nx, 0, nz * side).normalize();
+      face.position.set((ax + bx) / 2, 14.4, ((az + bz) / 2) * 0.93 * side).addScaledVector(dir, 0.35);
+      face.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.setY(0.22).normalize());
+      g.add(face);
+    }
   }
-  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.9, 18, 8), deck);
-  mast.position.set(2, 31, 0);
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(2.2, 16, 10), new THREE.MeshStandardMaterial({color: '#dfe3e6', roughness: 0.5}));
-  dome.position.set(2, 41, 0);
-  const gun = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 9, 8), deck);
-  gun.rotation.z = Math.PI / 2 - 0.15;
-  gun.position.set(33, 12.8, 0);
-  const funnel = new THREE.Mesh(new THREE.BoxGeometry(7, 7, 6), deck);
-  funnel.position.set(-20, 19, 0);
-  g.add(mast, dome, gun, funnel);
+  g.add(deckhouse([[6, -5], [20, -4], [20, 4], [6, 5]], 19, 23, 0.85, grey));
+  box(0.3, 1.3, 7.4, 19.4, 21.6, 0, dark); // bridge windows
+  box(3, 2.2, 3, 16, 24.2, 0, grey);
+
+  // raked tripod mast with yards and radars
+  rod([8, 23, 0], [0, 41, 0], 0.75, grey);
+  rod([-1, 19, -4.5], [1.2, 37, 0], 0.4, grey);
+  rod([-1, 19, 4.5], [1.2, 37, 0], 0.4, grey);
+  rod([3.4, 33.4, -6.5], [3.4, 33.4, 6.5], 0.18, dark);
+  rod([1.2, 37.6, -4], [1.2, 37.6, 4], 0.14, dark);
+  box(4.6, 0.5, 1.2, 4.6, 36.2, 0, dark);
+  rod([0, 41, 0], [-0.6, 47, 0], 0.16, dark);
+
+  // two funnel blocks
+  for (const x of [-12, -33]) {
+    g.add(deckhouse([[x - 8, -6.5], [x + 7, -6.5], [x + 7, 6.5], [x - 8, 6.5]], x > -20 ? 8 : 5.7, 15.5, 0.78, grey));
+    for (const z of [-2.2, 2.2]) {
+      box(5.4, 3.6, 2.8, x - 1, 17, z, grey);
+      box(5.0, 0.9, 2.4, x - 1.2, 19.1, z, dark);
+    }
+  }
+  // aft deckhouse and hangar, aft missile cells, flight deck
+  g.add(deckhouse([[-55, -8], [-43, -8.6], [-43, 8.6], [-55, 8]], 5.6, 13, 0.9, grey));
+  for (let i = 0; i < 3; i++) box(0.25, 0.5, 6, -51 + i * 2.4, 13.2, 0, dark);
+  box(21, 0.25, 17.4, -66.3, 5.75, 0, deck);
+  box(12, 0.08, 0.35, -66, 5.92, 0, white);
+  box(0.35, 0.08, 9, -66, 5.92, 0, white);
+
+  // close-in weapon mounts and the small satellite domes
+  for (const [x, y] of [
+    [24.5, 19],
+    [-47, 13],
+  ]) {
+    box(2, 1.6, 2, x, y + 0.8, 0, grey);
+    const dome = new THREE.Mesh(new THREE.CapsuleGeometry(0.9, 1.4, 6, 12), white);
+    dome.position.set(x, y + 3, 0);
+    g.add(dome);
+  }
+  for (const z of [-4, 4]) {
+    const d = new THREE.Mesh(new THREE.SphereGeometry(1.3, 14, 10), white);
+    d.position.set(-22, 16.8, z * 1.2);
+    g.add(d);
+  }
+  rod([76, 12.2, 0], [76.6, 16.5, 0], 0.12, dark); // jackstaff
   return g;
 }
 

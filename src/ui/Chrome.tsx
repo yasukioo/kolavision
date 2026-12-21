@@ -89,7 +89,7 @@ export function Rail({active, onJump}: {active: number; onJump: (p: number) => v
 /** bottom-right chapter counter with a hairline progress (width written per frame by App) */
 export const Counter = forwardRef<HTMLDivElement, {active: number}>(function Counter({active}, barRef) {
   return (
-    <div className="pointer-events-none fixed bottom-6 right-5 z-20 flex items-center gap-4 md:bottom-9 md:right-[4.2vw]">
+    <div className={`pointer-events-none fixed bottom-6 right-5 z-20 flex items-center gap-4 transition-opacity duration-500 md:bottom-9 md:right-[4.2vw] ${active === CHAPTERS.length - 1 ? 'opacity-0' : ''}`}>
       <span className="halo font-mono text-[13px] tabular-nums tracking-[0.06em]">
         {CHAPTERS[active].num}
         <span className="mx-1.5 text-pearl/45">/</span>

@@ -118,14 +118,30 @@ export const LAYERS = [
   {tier: '坐标', value: '全球统一地理坐标'},
 ];
 
-export const PRODUCTS = [
-  {name: 'KolaView', role: '二三维视景引擎', note: '场景渲染、地理场景显示、实体可视化与交互'},
-  {name: 'KolaSim', role: '自主仿真引擎', note: '仿真运行、实体管理与调度'},
-  {name: 'TerrainStudio', role: '地形生产工具', note: '地形编辑、地理数据处理、场景构建'},
-  {name: 'ModelStudio', role: '三维模型生产工具', note: '模型编辑、格式转换、资源处理'},
-  {name: 'Kola Middleware', role: '仿真互操作中间件', note: '接入 AFSim、XSIM 等外部仿真平台'},
-  {name: 'KolaVision MCP', role: 'AI Agent 接入', note: '以自然语言和工具调用驱动平台能力'},
-];
+/** the platform's layered architecture, top to bottom (KolaVision_产品总体架构) */
+export const ARCH = {
+  ai: {layer: 'AI 智能交互层', name: 'KolaVision MCP', note: 'AI Agent · 自然语言 · 工具调用'},
+  engines: {
+    layer: '核心引擎层',
+    items: [
+      {name: 'KolaView', note: '二三维视景引擎'},
+      {name: 'KolaSim', note: '自主仿真引擎'},
+    ],
+  },
+  tools: {
+    layer: '专业工具层',
+    items: [
+      {name: 'TerrainStudio', note: '地形编辑与构建'},
+      {name: 'ModelStudio', note: '三维模型编辑与处理'},
+    ],
+  },
+  link: '统一接口 · 数据转换 · 协议适配',
+  bridge: {layer: '外部仿真接入层', name: 'Kola Middleware', note: '仿真中间件 · 引擎适配 · 数据互操作'},
+  external: [
+    {name: 'AFSim', note: '外部仿真引擎'},
+    {name: 'XSIM', note: '外部仿真平台'},
+  ],
+};
 
 export const NAV = [
   {label: '大气', p: 0.215},

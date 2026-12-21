@@ -1,5 +1,5 @@
-import {forwardRef} from 'react';
-import {CHAPTERS, LAYERS, LINKS, PLATFORM, PRODUCTS, type Chapter} from '../content';
+import {forwardRef, useLayoutEffect, useRef} from 'react';
+import {ARCH, CHAPTERS, LAYERS, LINKS, PLATFORM, type Chapter} from '../content';
 
 // One fixed copy block per chapter. Opacity / transform / blur are written every frame from scroll
 // progress (see App), so React renders these once.
@@ -78,52 +78,122 @@ export function CopyBlocks({refs, onDiscover}: {refs: React.MutableRefObject<(HT
   );
 }
 
-/** the closing card: a frosted glass panel on the right, the submarine hangs to its left */
+type Tone = 'violet' | 'blue' | 'green' | 'amber';
+
+function Tier({tone, label, children}: {tone: Tone; label: string; children: React.ReactNode}) {
+  return (
+    <div className={`tier tier-${tone}`}>
+      <span className="tier-tag">{label}</span>
+      {children}
+    </div>
+  );
+}
+
+function Node({name, note}: {name: string; note: string}) {
+  return (
+    <div className="node">
+      <span className="node-name">{name}</span>
+      <span className="node-note">{note}</span>
+    </div>
+  );
+}
+
+/** vertical data flow between two tiers */
+function Flow({label}: {label?: string}) {
+  return (
+    <div className={`flow ${label ? 'flow-labelled' : ''}`} aria-hidden={!label}>
+      <span className="flow-line" />
+      {label && <span className="flow-label">{label}</span>}
+      {label && <span className="flow-line flow-up" />}
+    </div>
+  );
+}
+
+/**
+ * The closing panel: the platform's layered architecture on frosted glass, the submarine hangs to its left.
+ * The stack is scaled down as a whole when the panel is shorter than it, so nothing is ever cut off.
+ */
 export const Platform = forwardRef<HTMLDivElement, {onTop: () => void}>(function Platform({onTop}, ref) {
+  const box = useRef<HTMLDivElement>(null);
+  const body = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const fit = () => {
+      const b = box.current;
+      const c = body.current;
+      if (!b || !c) return;
+      c.style.zoom = '1';
+      c.style.zoom = String(Math.min(1, b.clientHeight / c.scrollHeight));
+    };
+    fit();
+    document.fonts?.ready.then(fit);
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, []);
   return (
     <section
       ref={ref}
-      aria-label={`${PLATFORM} 智能仿真平台`}
-      className="glass-card pointer-events-none fixed inset-x-[4vw] bottom-[3vh] top-[34vh] z-10 overflow-y-auto rounded-[22px] md:inset-x-auto md:bottom-[9vh] md:left-auto md:right-[5vw] md:top-[13vh] md:w-[min(560px,44vw)]"
+      aria-label={`${PLATFORM} 智能仿真平台架构`}
+      className="glass-card pointer-events-none fixed inset-x-[3vw] bottom-[2vh] top-[9vh] z-10 rounded-[22px] md:inset-x-auto md:bottom-[5vh] md:right-[4vw] md:top-[11vh] md:w-[min(600px,46vw)]"
       style={{opacity: 0, visibility: 'hidden'}}
     >
-      <div className="flex min-h-full flex-col justify-start md:justify-center px-6 py-7 md:px-[2.6vw] md:py-[4vh]">
-        <div className="font-mono text-label uppercase text-pearl/70">Intelligent Simulation Platform</div>
-        <h2 className="display mt-3 text-[34px] leading-[1.05] md:mt-4 md:text-[46px]">{PLATFORM}</h2>
-        <p className="display mt-1.5 text-[16px] text-pearl/75 md:text-[19px]">智能仿真平台 · 视景 / 仿真 / 工具 / 互操作 / AI</p>
-        <ul className="mt-5 grid grid-cols-1 gap-x-6 md:mt-7 md:grid-cols-2">
-          {PRODUCTS.map((p) => (
-            <li key={p.name} className="border-t border-pearl/18 py-3">
-              <div className="flex items-baseline justify-between gap-3">
-                <span className="font-sans text-[15px] font-[560] tracking-[0.01em]">{p.name}</span>
-                <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-pearl/60">{p.role}</span>
-              </div>
-              <p className="mt-1 hidden text-[12.5px] leading-snug text-pearl/68 md:block">{p.note}</p>
-            </li>
-          ))}
-        </ul>
-        <div className="pointer-events-auto mt-6 flex flex-wrap gap-2.5 md:mt-8">
-          {LINKS.contact && (
-            <a data-hot href={LINKS.contact} className="tide-btn flex items-center gap-3 rounded-[10px] px-5 py-3.5 font-mono text-[11px] uppercase tracking-[0.16em]">
-              联系我们
-              <svg className="arrow" width="11" height="11" viewBox="0 0 11 11" aria-hidden>
-                <path d="M1 10L10 1M3 1h7v7" fill="none" stroke="currentColor" strokeWidth="1.1" />
-              </svg>
-            </a>
-          )}
-          {LINKS.repo && (
-            <a data-hot href={LINKS.repo} className="chip flex items-center gap-3 rounded-[10px] px-5 py-3.5 font-mono text-[11px] uppercase tracking-[0.16em]">
-              GitHub
-            </a>
-          )}
-          <button data-hot onClick={onTop} className="chip flex cursor-pointer items-center gap-3 rounded-[10px] px-5 py-3.5 font-mono text-[11px] uppercase tracking-[0.16em]">
-            回到云端
-            <svg width="10" height="12" viewBox="0 0 10 12" aria-hidden>
-              <path d="M5 12V1M1 5l4-4 4 4" fill="none" stroke="currentColor" strokeWidth="1" />
-            </svg>
-          </button>
+      <div ref={box} className="absolute inset-3 flex items-center justify-center overflow-hidden md:inset-5">
+        <div ref={body} className="arch w-full">
+          <header className="arch-head">
+            <h2 className="font-sans text-[30px] font-[600] leading-none tracking-[0.02em]">{PLATFORM}</h2>
+            <p className="display mt-2 text-[15px]">智能仿真平台</p>
+            <p className="mt-0.5 font-mono text-[9.5px] uppercase tracking-[0.2em] text-pearl/70">Intelligent Simulation Platform</p>
+          </header>
+          <Flow />
+          <Tier tone="violet" label={ARCH.ai.layer}>
+            <Node name={ARCH.ai.name} note={ARCH.ai.note} />
+          </Tier>
+          <Flow />
+          <Tier tone="blue" label={ARCH.engines.layer}>
+            <div className="grid grid-cols-2 gap-2">
+              {ARCH.engines.items.map((n) => (
+                <Node key={n.name} {...n} />
+              ))}
+            </div>
+          </Tier>
+          <Flow />
+          <Tier tone="green" label={ARCH.tools.layer}>
+            <div className="grid grid-cols-2 gap-2">
+              {ARCH.tools.items.map((n) => (
+                <Node key={n.name} {...n} />
+              ))}
+            </div>
+          </Tier>
+          <Flow label={ARCH.link} />
+          <Tier tone="amber" label={ARCH.bridge.layer}>
+            <Node name={ARCH.bridge.name} note={ARCH.bridge.note} />
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              {ARCH.external.map((n) => (
+                <div key={n.name} className="node node-ext">
+                  <span className="node-name">{n.name}</span>
+                  <span className="node-note">{n.note}</span>
+                </div>
+              ))}
+            </div>
+          </Tier>
+          <div className="pointer-events-auto mt-3 flex items-center justify-between gap-3">
+            <div className="flex flex-wrap gap-2">
+              {LINKS.contact && (
+                <a data-hot href={LINKS.contact} className="tide-btn rounded-[9px] px-4 py-2.5 font-mono text-[10.5px] uppercase tracking-[0.14em]">
+                  联系我们
+                </a>
+              )}
+              {LINKS.repo && (
+                <a data-hot href={LINKS.repo} className="chip rounded-[9px] px-4 py-2.5 font-mono text-[10.5px] uppercase tracking-[0.14em]">
+                  GitHub
+                </a>
+              )}
+              <button data-hot onClick={onTop} className="chip cursor-pointer rounded-[9px] px-4 py-2.5 font-mono text-[10.5px] uppercase tracking-[0.14em]">
+                回到云端 ↑
+              </button>
+            </div>
+            <p className="max-w-[17em] text-right text-[10px] leading-snug text-pearl/50">三维场景为浏览器内实时演示，并非产品实机画面。</p>
+          </div>
         </div>
-        <p className="mt-4 font-mono text-[9.5px] uppercase leading-relaxed tracking-[0.12em] text-pearl/45">本页三维场景为浏览器内 WebGL 实时演示，并非产品实机画面。</p>
       </div>
     </section>
   );
