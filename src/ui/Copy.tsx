@@ -1,4 +1,5 @@
-import {forwardRef, useLayoutEffect, useRef} from 'react';
+import {forwardRef, useEffect, useLayoutEffect, useRef, useState} from 'react';
+import {createPortal} from 'react-dom';
 import {ARCH, CHAPTERS, LAYERS, LINKS, PLATFORM, type Chapter} from '../content';
 
 // One fixed copy block per chapter. Opacity / transform / blur are written every frame from scroll
@@ -105,6 +106,35 @@ export const Demo = forwardRef<HTMLDivElement, {video: React.RefObject<HTMLVideo
     </section>
   );
 });
+
+/** 联系我们: opens the QR code over the page. It lives in <body>, outside the card's transform and zoom. */
+function Contact() {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
+  return (
+    <>
+      <button data-hot onClick={() => setOpen(true)} className="tide-btn cursor-pointer rounded-[9px] px-4 py-2.5 font-mono text-[10.5px] uppercase tracking-[0.14em]">
+        联系我们
+      </button>
+      {open &&
+        createPortal(
+          // data-lenis-prevent + touch-none: the page does not scroll away underneath
+          <div role="dialog" aria-modal="true" aria-label="扫码联系" data-lenis-prevent onClick={() => setOpen(false)} className="fixed inset-0 z-40 flex touch-none flex-col items-center justify-center gap-5 bg-[#03101c]/80 p-6">
+            <img src={`${import.meta.env.BASE_URL}${LINKS.contactQr}`} alt="微信二维码" onClick={(e) => e.stopPropagation()} className="w-[min(300px,76vw)] rounded-[16px] bg-white" />
+            <p className="text-[15px] text-pearl">微信扫码联系 {PLATFORM}</p>
+            <p className="text-[12px] text-pearl/65">手机上可长按二维码识别</p>
+            <button className="chip cursor-pointer rounded-[9px] px-5 py-2.5 text-[12px]">关闭</button>
+          </div>,
+          document.body,
+        )}
+    </>
+  );
+}
 
 type Tone = 'violet' | 'blue' | 'green' | 'amber';
 
@@ -215,11 +245,7 @@ export const Platform = forwardRef<HTMLDivElement, {onTop: () => void}>(function
           </p>
           <div className="pointer-events-auto mt-3 flex items-center justify-between gap-3">
             <div className="flex flex-wrap gap-2">
-              {LINKS.contact && (
-                <a data-hot href={LINKS.contact} className="tide-btn rounded-[9px] px-4 py-2.5 font-mono text-[10.5px] uppercase tracking-[0.14em]">
-                  联系我们
-                </a>
-              )}
+              {LINKS.contactQr && <Contact />}
               {LINKS.repo && (
                 <a data-hot href={LINKS.repo} className="chip rounded-[9px] px-4 py-2.5 font-mono text-[10.5px] uppercase tracking-[0.14em]">
                   GitHub

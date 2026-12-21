@@ -27,9 +27,9 @@ export function toScroll(to: number | 'demo') {
   return (to <= DEMO.at ? to * JOURNEY_VH : to * JOURNEY_VH + DEMO.hold) / total;
 }
 
-/** Set these to real destinations before publishing; empty hides the button. */
+/** Empty hides the button. contactQr is a picture in public/, shown by the 联系我们 button. */
 export const LINKS = {
-  contact: '',
+  contactQr: 'wechat-qr.png',
   repo: '',
 };
 
