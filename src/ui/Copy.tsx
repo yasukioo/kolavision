@@ -141,7 +141,6 @@ export const Platform = forwardRef<HTMLDivElement, {onTop: () => void}>(function
           <header className="arch-head">
             <h2 className="font-sans text-[30px] font-[600] leading-none tracking-[0.02em]">{PLATFORM}</h2>
             <p className="display mt-2 text-[15px]">智能仿真平台</p>
-            <p className="mt-0.5 font-mono text-[9.5px] uppercase tracking-[0.2em] text-pearl/70">Intelligent Simulation Platform</p>
           </header>
           <Flow />
           <Tier tone="violet" label={ARCH.ai.layer}>
@@ -191,7 +190,6 @@ export const Platform = forwardRef<HTMLDivElement, {onTop: () => void}>(function
                 回到云端 ↑
               </button>
             </div>
-            <p className="max-w-[17em] text-right text-[10px] leading-snug text-pearl/50">三维场景为浏览器内实时演示，并非产品实机画面。</p>
           </div>
         </div>
       </div>

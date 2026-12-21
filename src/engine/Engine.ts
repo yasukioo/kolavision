@@ -208,7 +208,8 @@ export class Engine {
     // bank slightly while flying
     if (f.cy > 200) cam.rotateZ(Math.sin(t * 0.23) * 0.8 * DEG * calm);
     // the water right in front of the lens must not be clipped while crossing the surface
-    cam.near = Math.abs(cam.position.y) < 3 ? 0.08 : 1;
+    // (the higher the eye, the farther the near plane can sit: much finer depth at the shoreline)
+    cam.near = Math.abs(cam.position.y) < 3 ? 0.08 : Math.min(12, Math.max(1, cam.position.y * 0.03));
     const aspect = this.w / this.h;
     // narrow (portrait) screens: open the lens so the jet and the submarine stay in frame
     const widen = aspect < 1 ? Math.min(1.75, Math.pow(1 / aspect, 0.75)) : 1;

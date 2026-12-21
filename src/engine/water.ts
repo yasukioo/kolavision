@@ -65,9 +65,10 @@ vec3 surfaceNormal(vec2 p, float dist) {
   if (fd > 0.0) {
     float e = 0.15;
     float h0 = detail(p);
-    g += vec2(detail(p + vec2(e, 0.0)) - h0, detail(p + vec2(0.0, e)) - h0) / e * fd;
+    // ripples smaller than a few pixels only sparkle: fade them by pixel size too
+    g += vec2(detail(p + vec2(e, 0.0)) - h0, detail(p + vec2(0.0, e)) - h0) / e * fd * (1.0 - smoothstep(0.08, 0.3, gPix));
   }
-  g *= 1.0 - 0.8 * calmRiver;
+  g *= 1.0 - 0.9 * calmRiver;
   // flatten the far field toward the horizon so it doesn't alias into noise
   g *= mix(0.35, 1.0, 1.0 - smoothstep(2000.0, 14000.0, dist));
   return normalize(vec3(-g.x, 1.0, -g.y));
@@ -111,6 +112,8 @@ void main() {
     vec3 R = reflect(-V, N);
     R.y = abs(R.y);
     vec3 refl = skyColor(R);
+    // the narrow river does not mirror the sun itself: that glint flickers on every ripple
+    refl = mix(refl, min(refl, uHorizon), inRiver(vW.xz));
     float depth = waterDepth(vW.xz);
     vec3 deep = vec3(0.004, 0.028, 0.06);
     vec3 shallow = vec3(0.03, 0.26, 0.27);
@@ -121,7 +124,7 @@ void main() {
     body += vec3(0.02, 0.12, 0.11) * sss * 2.0;
     col = mix(body, refl, F);
     float rs = max(dot(R, uSunDir), 0.0);
-    col += uSunCol * (pow(rs, 1400.0) * 90.0 + pow(rs, 120.0) * 0.9) * (1.0 - uSkyFog);
+    col += uSunCol * (pow(rs, 1400.0) * 90.0 + pow(rs, 120.0) * 0.9) * (1.0 - uSkyFog) * (1.0 - inRiver(vW.xz));
     // shore foam: bands that wash in and out on the beach
     float sh = 1.0 - smoothstep(0.0, 3.2, depth);
     float bands = smoothstep(0.55, 1.0, sin(depth * 2.2 - uTime * 1.3 + vnoise(vW.xz * 0.05) * 6.0));
@@ -162,8 +165,13 @@ export class Water {
       uShipOn: {value: 0},
     };
     const mat = new THREE.ShaderMaterial({uniforms: this.uniforms, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, fog: true});
-    const geo = new THREE.PlaneGeometry(80000, 80000, 1, 1);
+    // finely divided near the centre, coarse far out: two 80 km triangles interpolate depth so poorly that the
+    // shoreline jumps about as the camera moves
+    const geo = new THREE.PlaneGeometry(2, 2, 200, 200);
     geo.rotateX(-Math.PI / 2);
+    const p = geo.attributes.position as THREE.BufferAttribute;
+    const spread = (t: number) => t * t * t * 40000;
+    for (let i = 0; i < p.count; i++) p.setXYZ(i, spread(p.getX(i)), 0, spread(p.getZ(i)));
     this.mesh = new THREE.Mesh(geo, mat);
     this.mesh.frustumCulled = false;
   }

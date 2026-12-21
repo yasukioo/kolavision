@@ -110,7 +110,7 @@ ${
 }
 ${
   grid
-    ? `if (uGrid > 0.001 && vWPos.y > 0.6) {
+    ? `if (uGrid > 0.001 && vWPos.y > 5.0) {
   vec2 g = abs(fract(vWPos.xz / 500.0 - 0.5) - 0.5) * 500.0;
   vec2 gw = fwidth(vWPos.xz);
   float line = 1.0 - smoothstep(0.0, 1.0, min(g.x / (gw.x * 1.4 + 1.2), g.y / (gw.y * 1.4 + 1.2)));

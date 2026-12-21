@@ -107,7 +107,7 @@ export function height(x: number, z: number) {
   const sea = shelf + fbm(x * 0.0035, z * 0.0035, 4) * 7 * ss(0, 400, -d);
   const t = ss(-140, 170, d);
   let h = sea + (land - sea) * t;
-  const channel = (1 - ss(34, 72, rd)) * run * ss(-220, -40, d);
+  const channel = (1 - ss(52, 70, rd)) * run * ss(-220, -40, d);
   if (h > -5) h += (-5 - h) * channel;
   return h;
 }
