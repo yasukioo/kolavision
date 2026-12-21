@@ -1,0 +1,226 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-display: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', 'SimSun', serif;
+  --font-sans: 'Inter Variable', 'Inter', 'PingFang SC', 'Microsoft YaHei', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', 'PingFang SC', 'Microsoft YaHei', ui-monospace, monospace;
+
+  --color-pearl: #eef4f8;
+  --color-ink: #06182c;
+
+  --text-display: clamp(42px, 4.3vw, 78px);
+  --text-display--line-height: 1.12;
+  --text-display--letter-spacing: 0.01em;
+  --text-display-sm: 36px;
+  --text-display-sm--line-height: 1.16;
+  --text-display-sm--letter-spacing: 0.01em;
+  --text-label: 11.5px;
+  --text-label--line-height: 1.4;
+  --text-label--letter-spacing: 0.14em;
+  --text-copy: 15.5px;
+  --text-copy--line-height: 1.78;
+  --text-copy--letter-spacing: 0.02em;
+}
+
+:root {
+  --halo: 0 1px 2px rgba(3, 14, 28, 0.55), 0 0 14px rgba(3, 14, 28, 0.42), 0 0 40px rgba(3, 14, 28, 0.32);
+}
+
+html {
+  background: #06182c;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  scrollbar-width: none;
+}
+html::-webkit-scrollbar {
+  display: none;
+}
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  color: var(--color-pearl);
+  background: #06182c;
+  overscroll-behavior: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  body.custom-cursor,
+  body.custom-cursor * {
+    cursor: none !important;
+  }
+}
+
+.stage {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100lvh;
+  touch-action: pan-y;
+}
+.stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.halo {
+  text-shadow: var(--halo);
+}
+.display {
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+/* CJK has no true italic: the second line is set lighter instead of slanted */
+.display em {
+  font-style: normal;
+  font-weight: 400;
+  opacity: 0.92;
+}
+
+/* a soft shade behind the copy column and the nav, so white text holds on bright sky */
+.copy-scrim {
+  background:
+    linear-gradient(90deg, rgba(4, 24, 48, 0.5), rgba(4, 24, 48, 0.22) 30%, transparent 56%),
+    linear-gradient(180deg, rgba(4, 24, 48, 0.34), transparent 18%);
+}
+@media (max-width: 767px) {
+  .copy-scrim {
+    background: linear-gradient(0deg, rgba(4, 24, 48, 0.62), rgba(4, 24, 48, 0.3) 45%, transparent 70%);
+  }
+}
+
+.copy-block {
+  will-change: opacity, transform, filter;
+}
+
+/* text link with a drawn underline */
+.ulink {
+  position: relative;
+  padding-bottom: 6px;
+}
+.ulink::after,
+.ulink::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: currentColor;
+}
+.ulink::after {
+  opacity: 0.6;
+  transform-origin: right;
+  transition: transform 0.6s cubic-bezier(0.7, 0, 0.2, 1);
+}
+.ulink:hover::after {
+  transform: scaleX(0);
+}
+.ulink::before {
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.6s 0.15s cubic-bezier(0.7, 0, 0.2, 1);
+}
+.ulink:hover::before {
+  transform: scaleX(1);
+}
+
+.chip {
+  border: 1px solid rgba(238, 244, 248, 0.32);
+  transition: background-color 0.35s, border-color 0.35s;
+}
+.chip:hover {
+  border-color: rgba(238, 244, 248, 0.75);
+  background: rgba(238, 244, 248, 0.08);
+}
+
+.tide-btn {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--color-pearl);
+  color: var(--color-ink);
+}
+.tide-btn::before {
+  content: '';
+  position: absolute;
+  inset: -40% -10%;
+  z-index: -1;
+  background: #9fd6ee;
+  border-radius: 45%;
+  transform: translateY(105%);
+  transition: transform 0.9s cubic-bezier(0.6, 0, 0.2, 1);
+}
+.tide-btn:hover::before {
+  transform: translateY(18%) rotate(12deg);
+}
+
+/* closing card: frosted glass over the live scene */
+.glass-card {
+  background: linear-gradient(160deg, rgba(10, 44, 62, 0.42), rgba(4, 22, 36, 0.55));
+  -webkit-backdrop-filter: blur(22px) saturate(1.25);
+  backdrop-filter: blur(22px) saturate(1.25);
+  border: 1px solid rgba(220, 240, 250, 0.16);
+  box-shadow: 0 30px 80px rgba(0, 10, 20, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  scrollbar-width: none;
+}
+
+.cursor {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 80;
+  pointer-events: none;
+  width: 30px;
+  height: 30px;
+  margin: -15px 0 0 -15px;
+  border-radius: 999px;
+  border: 1px solid rgba(238, 244, 248, 0.9);
+  box-shadow: 0 0 0 1px rgba(3, 14, 28, 0.18), inset 0 0 0 1px rgba(3, 14, 28, 0.12);
+  transition: width 0.35s, height 0.35s, margin 0.35s, background-color 0.35s;
+}
+.cursor.hot {
+  width: 54px;
+  height: 54px;
+  margin: -27px 0 0 -27px;
+  background: rgba(238, 244, 248, 0.07);
+}
+.cursor-dot {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 81;
+  pointer-events: none;
+  width: 4px;
+  height: 4px;
+  margin: -2px 0 0 -2px;
+  border-radius: 999px;
+  background: var(--color-pearl);
+}
+
+@keyframes cue {
+  0% {
+    transform: scaleY(0);
+    transform-origin: top;
+  }
+  45% {
+    transform: scaleY(1);
+    transform-origin: top;
+  }
+  55% {
+    transform: scaleY(1);
+    transform-origin: bottom;
+  }
+  100% {
+    transform: scaleY(0);
+    transform-origin: bottom;
+  }
+}
+.cue-line {
+  animation: cue 2.4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cue-line {
+    animation: none;
+  }
+}
