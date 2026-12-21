@@ -2,7 +2,30 @@
 
 export const BRAND = 'KolaVision';
 export const PLATFORM = 'KolaVision';
-export const SCROLL_VH = 1200;
+/** scroll length of the 3D journey, in vh */
+const JOURNEY_VH = 1100;
+/** the recorded demo gets its own stretch of scroll: the journey holds still at `at` for `hold` vh */
+const DEMO = {at: 0.875, hold: 220};
+export const SCROLL_VH = JOURNEY_VH + DEMO.hold + 100;
+
+const clamp = (x: number) => Math.min(1, Math.max(0, x));
+const smooth = (t: number) => t * t * (3 - 2 * t);
+const total = JOURNEY_VH + DEMO.hold;
+const start = DEMO.at * JOURNEY_VH;
+
+/** scroll fraction → journey progress p and demo page visibility d */
+export function fromScroll(s: number) {
+  const u = s * total;
+  const p = u < start ? u / JOURNEY_VH : u < start + DEMO.hold ? DEMO.at : (u - DEMO.hold) / JOURNEY_VH;
+  const d = smooth(clamp((u - start + 10) / 45)) * (1 - smooth(clamp((u - start - DEMO.hold + 25) / 40)));
+  return {p, d};
+}
+
+/** where to scroll for a journey progress, or for the demo page */
+export function toScroll(to: number | 'demo') {
+  if (to === 'demo') return (start + DEMO.hold / 2) / total;
+  return (to <= DEMO.at ? to * JOURNEY_VH : to * JOURNEY_VH + DEMO.hold) / total;
+}
 
 /** Set these to real destinations before publishing; empty hides the button. */
 export const LINKS = {
@@ -97,14 +120,29 @@ export const CHAPTERS: Chapter[] = [
     place: 'mid',
   },
   {
-    id: 'platform',
+    id: 'demo',
     num: '06',
+    rail: '实机',
+    eyebrow: '06 — 实机演示',
+    line1: '说一句话，',
+    line2: '搭一片数字战场。',
+    body: 'KolaView 实机录屏：用自然语言生成地形、设置海空环境、部署兵力，并在二三维中推演。',
+    // shown by scroll position (fromScroll), not by journey progress
+    span: [DEMO.at, DEMO.at],
+    fadeIn: null,
+    fadeOut: null,
+    anchor: DEMO.at,
+    place: 'mid',
+  },
+  {
+    id: 'platform',
+    num: '07',
     rail: '平台',
     eyebrow: '',
     line1: '',
     line2: '',
     body: '',
-    span: [0.86, 1.0001],
+    span: [0.88, 1.0001],
     fadeIn: [0.895, 0.945],
     fadeOut: null,
     anchor: 1,
@@ -143,15 +181,16 @@ export const ARCH = {
   ],
 };
 
-export const NAV = [
+export const NAV: {label: string; p: number | 'demo'}[] = [
   {label: '大气', p: 0.215},
   {label: '大地', p: 0.375},
   {label: '海面', p: 0.585},
   {label: '水下', p: 0.8},
+  {label: '实机', p: 'demo'},
 ];
 
 export function chapterAt(p: number) {
-  for (let i = CHAPTERS.length - 1; i >= 0; i--) if (p >= CHAPTERS[i].span[0]) return i;
+  for (let i = CHAPTERS.length - 1; i >= 0; i--) if (CHAPTERS[i].id !== 'demo' && p >= CHAPTERS[i].span[0]) return i;
   return 0;
 }
 

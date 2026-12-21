@@ -148,6 +148,29 @@ body {
   transform: translateY(18%) rotate(12deg);
 }
 
+/* recorded demo page: the box is as wide as the screen height allows a 16:9 picture plus its captions */
+.demo-box {
+  width: min(92vw, 1120px, calc((100svh - 290px) * 16 / 9));
+  min-width: min(92vw, 420px);
+  text-align: center;
+}
+.demo-box > div:first-child {
+  justify-content: center;
+  margin-bottom: 10px;
+}
+.demo-video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 14px;
+  background: #061420;
+  border: 1px solid rgba(220, 240, 250, 0.2);
+  box-shadow: 0 30px 80px rgba(0, 10, 20, 0.45);
+}
+.demo-live .demo-video {
+  pointer-events: auto;
+}
+
 /* closing card: frosted glass over the live scene */
 .glass-card {
   background: linear-gradient(160deg, rgba(10, 44, 62, 0.82), rgba(4, 22, 36, 0.88));

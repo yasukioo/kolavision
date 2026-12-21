@@ -78,6 +78,34 @@ export function CopyBlocks({refs, onDiscover}: {refs: React.MutableRefObject<(HT
   );
 }
 
+/** A screen recording of the product, over the held scene. Plays when its page is reached (see App). */
+export const Demo = forwardRef<HTMLDivElement, {video: React.RefObject<HTMLVideoElement | null>}>(function Demo({video}, ref) {
+  const c = CHAPTERS.find((x) => x.id === 'demo')!;
+  return (
+    <section ref={ref} aria-label={c.eyebrow} className="demo pointer-events-none fixed inset-0 z-10 flex flex-col items-center justify-center px-4" style={{opacity: 0, visibility: 'hidden'}}>
+      <div className="demo-box">
+        <Eyebrow>{c.eyebrow}</Eyebrow>
+        <h2 className="display halo text-[26px] leading-tight md:text-[34px]">
+          {c.line1}
+          <em>{c.line2}</em>
+        </h2>
+        <video
+          ref={video}
+          className="demo-video mt-4"
+          src={`${import.meta.env.BASE_URL}demo.mp4`}
+          poster={`${import.meta.env.BASE_URL}demo-poster.jpg`}
+          preload="none"
+          muted
+          loop
+          playsInline
+          controls
+        />
+        <p className="halo mt-3 text-[13px] text-pearl/85">{c.body}</p>
+      </div>
+    </section>
+  );
+});
+
 type Tone = 'violet' | 'blue' | 'green' | 'amber';
 
 function Tier({tone, label, children}: {tone: Tone; label: string; children: React.ReactNode}) {

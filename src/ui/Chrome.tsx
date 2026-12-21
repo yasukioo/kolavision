@@ -7,7 +7,7 @@ export function Mark({size = 20, className = ''}: {size?: number; className?: st
   return <img src={icon} width={size} height={size} className={className} alt="" aria-hidden />;
 }
 
-export function Nav({onJump}: {onJump: (p: number) => void}) {
+export function Nav({onJump}: {onJump: (to: number | 'demo') => void}) {
   const [open, setOpen] = useState(false);
   return (
     <header className="pointer-events-none fixed inset-x-0 top-0 z-30 flex items-start justify-between px-5 pt-5 md:px-[4.2vw] md:pt-8">
@@ -45,7 +45,7 @@ export function Nav({onJump}: {onJump: (p: number) => void}) {
       </button>
       {open && (
         <div className="pointer-events-auto fixed inset-x-5 top-16 flex flex-col gap-5 md:hidden">
-          {[{label: '云端', p: 0}, ...NAV, {label: '平台', p: 1}].map((l) => (
+          {[{label: '云端', p: 0}, ...NAV, {label: '平台', p: 1} as const].map((l) => (
             <button
               key={l.label}
               onClick={() => {
@@ -63,13 +63,13 @@ export function Nav({onJump}: {onJump: (p: number) => void}) {
   );
 }
 
-export function Rail({active, onJump}: {active: number; onJump: (p: number) => void}) {
+export function Rail({active, onJump}: {active: number; onJump: (to: number | 'demo') => void}) {
   return (
     <aside className={`pointer-events-none fixed right-[2.6vw] top-1/2 z-20 hidden -translate-y-1/2 transition-opacity duration-700 md:block ${active === CHAPTERS.length - 1 ? 'opacity-0' : 'opacity-100'}`} aria-label="章节">
       <ol className="flex flex-col items-end gap-[15px]">
         {CHAPTERS.map((c, i) => (
           <li key={c.id}>
-            <button data-hot onClick={() => onJump(c.anchor)} className="pointer-events-auto group flex cursor-pointer items-center gap-3 py-1" aria-label={c.rail} aria-current={i === active}>
+            <button data-hot onClick={() => onJump(c.id === 'demo' ? 'demo' : c.anchor)} className="pointer-events-auto group flex cursor-pointer items-center gap-3 py-1" aria-label={c.rail} aria-current={i === active}>
               <span
                 className={`halo whitespace-nowrap font-mono text-label uppercase transition-all duration-500 ${
                   i === active ? 'translate-x-0 opacity-90' : 'translate-x-2 opacity-0 group-hover:translate-x-0 group-hover:opacity-60'
