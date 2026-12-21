@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {NOISE} from './glsl';
 import {patchStandard} from './materials';
 
 // Procedural vehicles: an F/A-18 Hornet, an Arleigh Burke destroyer and a submarine, built from lathe / extrude primitives.
@@ -29,13 +30,47 @@ function slab(pts: [number, number][], depth: number, bevel = 0.06) {
 // ------------------------------------------------------------------------------------------------ F/A-18 Hornet
 
 /**
+ * Surface detail for the airframe without any image file: irregular panels with their own shade and a fine joint
+ * line, a darker camouflage patch on top, speckled wear, and soot around the engines. Positions are the jet's own.
+ */
+function paintedSkin(m: THREE.MeshStandardMaterial) {
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSkin;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSkin = position;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>\nvarying vec3 vSkin;\n${NOISE}`)
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+{
+  vec3 p = vSkin;
+  // panel layout: rows along the fuselage, staggered across
+  float row = floor(p.z / 1.55);
+  vec2 cell = vec2((p.x + hash12(vec2(row, 3.0)) * 1.7) / 1.3, p.z / 1.55);
+  float shade = hash12(floor(cell) + floor(p.y * 2.0) * 7.0);
+  vec2 edge = min(fract(cell), 1.0 - fract(cell)) * vec2(1.3, 1.55);
+  vec2 w = fwidth(p.xz);
+  float joint = max(1.0 - smoothstep(0.008, 0.008 + w.x, edge.x), 1.0 - smoothstep(0.008, 0.008 + w.y, edge.y));
+  float fine = 1.0 - smoothstep(0.05, 0.3, max(w.x, w.y));
+  float camo = smoothstep(0.5, 0.56, fbm3(p.xz * 0.34 + 11.0));
+  diffuseColor.rgb *= (0.95 + 0.1 * shade) * (1.0 - 0.2 * camo) * (0.9 + 0.2 * vnoise(p.xz * 9.0 + p.y * 5.0));
+  diffuseColor.rgb *= 1.0 - 0.24 * joint * fine;
+  float soot = smoothstep(4.5, 8.2, p.z) * (1.0 - smoothstep(0.7, 2.0, abs(p.x))) * (0.4 + 0.6 * vnoise(p.xz * vec2(5.0, 1.2)));
+  diffuseColor.rgb *= 1.0 - 0.55 * soot;
+}`,
+      );
+  };
+  m.customProgramCacheKey = () => 'airframe';
+  return m;
+}
+
+/**
  * F/A-18 Hornet, about 17 m long and 12.3 m span, nose toward −z: leading-edge root extensions, trapezoid wing
  * with wingtip Sidewinders, side intakes, twin outward-canted fins set ahead of the stabilators, close-set engines.
  * Planforms are written as [x = out from the centre line, z = aft].
  */
 export function buildJet() {
   const g = new THREE.Group();
-  const mat = (color: string, metalness = 0.35, roughness = 0.55) => new THREE.MeshStandardMaterial({color, metalness, roughness});
+  const mat = (color: string, metalness = 0.35, roughness = 0.55) => paintedSkin(new THREE.MeshStandardMaterial({color, metalness, roughness}));
   const skin = mat('#8d969f');
   const belly = mat('#a7afb6');
   const dark = mat('#4b535b', 0.5, 0.5);

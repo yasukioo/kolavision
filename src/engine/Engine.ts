@@ -58,8 +58,9 @@ export class Engine {
   private hemi!: THREE.HemisphereLight;
   private post!: Post;
   private fog = new THREE.FogExp2(PAL.hazeAbove, 0.0001);
-  private rtA = makeRT(4);
-  private rtB = makeRT(4);
+  private rtA = makeRT(2);
+  private rtB = makeRT(2);
+  private level = 0;
   private dpr = 1;
   private w = 1;
   private h = 1;
@@ -84,7 +85,7 @@ export class Engine {
     this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
     this.renderer.toneMapping = THREE.NoToneMapping;
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.shadowMap.autoUpdate = false; // the town and the sun do not move: one shadow render
     this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.25 : 1;
     this.scene.fog = this.fog;
@@ -133,7 +134,7 @@ export class Engine {
     sc.near = 100;
     sc.far = 6000;
     this.sun.castShadow = true;
-    this.sun.shadow.mapSize.set(4096, 4096);
+    this.sun.shadow.mapSize.set(2048, 2048);
     this.sun.shadow.bias = -0.0004;
     this.sun.shadow.normalBias = 1.2;
     this.sun.target.position.set(0, 0, -800);
@@ -141,7 +142,8 @@ export class Engine {
     this.renderer.shadowMap.needsUpdate = true;
 
     this.post = new Post();
-    this.dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    // at most ~2.3 million pixels to start with, whatever the screen
+    this.dpr = Math.min(window.devicePixelRatio || 1, 1.25, Math.sqrt(2.3e6 / (window.innerWidth * window.innerHeight)));
     this.resize();
     this.apply(0);
     onProgress(0.75);
@@ -295,6 +297,8 @@ export class Engine {
       U.uSkyFog.value = k * 0.7;
       U.uFogCol.value.copy(this.fog.color);
       this.sky.visible = true;
+      this.terrain.mesh.visible = true;
+      this.city.group.visible = true;
       this.clouds.mesh.visible = camY > 300;
       this.jet.visible = this.frame.jet > 0.002;
       this.ship.visible = true;
@@ -310,6 +314,7 @@ export class Engine {
       this.fog.density = 0.0037;
       U.uSkyFog.value = 0;
       this.sky.visible = false;
+      this.city.group.visible = false; // nothing of the town shows from under water
       this.clouds.mesh.visible = false;
       this.jet.visible = false;
       this.ship.visible = false;
@@ -372,17 +377,34 @@ export class Engine {
     this.post.render(this.renderer, this.rtA.texture, dual ? this.rtB.texture : this.rtA.texture);
   }
 
-  /** drop resolution if the GPU can't hold ~40 fps */
+  /**
+   * Step the quality down while the machine cannot hold ~48 fps (never back up, to avoid oscillating):
+   * first resolution, then anti-aliasing, then vegetation and the shadows.
+   */
   private adapt(dt: number) {
-    this.frames++;
-    if (this.frames < 90) return;
-    this.slow = this.slow * 0.95 + (dt > 1 / 38 ? 1 : 0) * 0.05;
-    if (this.slow > 0.6 && this.dpr > 0.6) {
-      this.dpr = Math.max(0.6, this.dpr - 0.2);
-      this.slow = 0;
-      this.frames = 0;
-      this.resize();
+    if (dt > 0.25 || this.wake < 1) return; // tab switches and the fade-in don't count
+    this.slow += dt;
+    if (++this.frames < 40) return;
+    const average = this.slow / this.frames;
+    this.frames = 0;
+    this.slow = 0;
+    if (average < 1 / 48 || this.level >= 4) return;
+    this.level += average > 1 / 28 && this.level < 2 ? 2 : 1;
+    if (this.level >= 1) this.dpr = Math.min(this.dpr, 1);
+    if (this.level >= 2) {
+      this.dpr = Math.min(this.dpr, 0.85);
+      for (const rt of [this.rtA, this.rtB]) {
+        rt.samples = 0;
+        rt.dispose();
+      }
     }
+    if (this.level >= 3) {
+      this.dpr = Math.min(this.dpr, 0.72);
+      this.city.lowDetail();
+      this.renderer.shadowMap.needsUpdate = true;
+    }
+    if (this.level >= 4) this.dpr = 0.6;
+    this.resize();
   }
 
   tick(now: number) {

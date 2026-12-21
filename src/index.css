@@ -90,7 +90,7 @@ body {
 }
 
 .copy-block {
-  will-change: opacity, transform, filter;
+  will-change: opacity, transform;
 }
 
 /* text link with a drawn underline */
@@ -157,9 +157,7 @@ body {
 
 /* closing card: frosted glass over the live scene */
 .glass-card {
-  background: linear-gradient(160deg, rgba(10, 44, 62, 0.42), rgba(4, 22, 36, 0.55));
-  -webkit-backdrop-filter: blur(22px) saturate(1.25);
-  backdrop-filter: blur(22px) saturate(1.25);
+  background: linear-gradient(160deg, rgba(10, 44, 62, 0.82), rgba(4, 22, 36, 0.88));
   border: 1px solid rgba(220, 240, 250, 0.16);
   box-shadow: 0 30px 80px rgba(0, 10, 20, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.12);
   scrollbar-width: none;

@@ -95,7 +95,6 @@ function Experience() {
         const {a, y} = blockState(CHAPTERS[i], p);
         el.style.opacity = a.toFixed(3);
         el.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0)`;
-        el.style.filter = a < 0.995 ? `blur(${((1 - a) * 7).toFixed(2)}px)` : 'none';
         el.style.visibility = a < 0.002 ? 'hidden' : 'visible';
       }
       const card = cardRef.current;

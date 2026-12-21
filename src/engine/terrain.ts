@@ -69,8 +69,8 @@ export class Terrain {
 
   constructor() {
     const {minX, maxX, minZ, maxZ} = TERRAIN;
-    const xs = (this.xs = axis(minX, maxX, -1800, 1800, 14));
-    const zs = (this.zs = axis(minZ, maxZ, -2400, 350, 14));
+    const xs = (this.xs = axis(minX, maxX, -1700, 1700, 20));
+    const zs = (this.zs = axis(minZ, maxZ, -2400, 350, 20));
     const geo = new THREE.PlaneGeometry(1, 1, xs.length - 1, zs.length - 1);
     geo.rotateX(-Math.PI / 2);
     const pos = geo.attributes.position as THREE.BufferAttribute;

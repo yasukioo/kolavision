@@ -134,7 +134,7 @@ export class Post {
 
   setSize(w: number, h: number) {
     this.rtC.setSize(w, h);
-    this.bloom.setSize(w, h);
+    this.bloom.setSize(Math.ceil(w / 2), Math.ceil(h / 2));
     (this.final.uniforms.uRes.value as THREE.Vector2).set(w, h);
   }
 

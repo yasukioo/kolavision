@@ -167,7 +167,7 @@ export class Water {
     const mat = new THREE.ShaderMaterial({uniforms: this.uniforms, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, fog: true});
     // finely divided near the centre, coarse far out: two 80 km triangles interpolate depth so poorly that the
     // shoreline jumps about as the camera moves
-    const geo = new THREE.PlaneGeometry(2, 2, 200, 200);
+    const geo = new THREE.PlaneGeometry(2, 2, 130, 130);
     geo.rotateX(-Math.PI / 2);
     const p = geo.attributes.position as THREE.BufferAttribute;
     const spread = (t: number) => t * t * t * 40000;

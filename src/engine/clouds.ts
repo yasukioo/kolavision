@@ -107,16 +107,16 @@ export class Clouds {
     const clusters: [number, number][] = [];
     // a few clusters right on the flight path so the dive goes through cloud, not a gap
     clusters.push([0, -6100], [-300, -5650], [380, -5350], [-120, -6600]);
-    for (let i = 0; i < 430; i++) clusters.push([DECK.minX + r() * (DECK.maxX - DECK.minX), DECK.minZ + r() * (DECK.maxZ - DECK.minZ)]);
+    for (let i = 0; i < 230; i++) clusters.push([DECK.minX + r() * (DECK.maxX - DECK.minX), DECK.minZ + r() * (DECK.maxZ - DECK.minZ)]);
     for (const [cx, cz] of clusters) {
       const big = 0.75 + r() * 0.85;
-      const count = 9 + Math.floor(r() * 9);
+      const count = 6 + Math.floor(r() * 6);
       for (let k = 0; k < count; k++) {
         const a = r() * Math.PI * 2;
         const rad = Math.sqrt(r()) * 520 * big;
         const fall = 1 - rad / (520 * big + 1);
         const y = DECK.base + 60 + r() * 140 + fall * 220 * big;
-        const size = (260 + r() * 360) * (0.6 + 0.6 * fall) * big;
+        const size = (320 + r() * 420) * (0.6 + 0.6 * fall) * big;
         puffs.push(cx + Math.cos(a) * rad, y, cz + Math.sin(a) * rad * 0.8, size, r());
       }
     }

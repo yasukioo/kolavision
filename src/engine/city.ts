@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import {broadleaf, conifer, foliageMaterial, shrub} from './foliage';
 import {patchStandard} from './materials';
 import {coastZ, fbm, perlin, riverX} from './noise';
 import type {Terrain} from './terrain';
@@ -28,6 +29,8 @@ export class City {
   readonly group = new THREE.Group();
   private cars!: THREE.InstancedMesh;
   private fleet: Car[] = [];
+  private trees: THREE.InstancedMesh[] = [];
+  private bushes: THREE.InstancedMesh[] = [];
   private m = new THREE.Matrix4();
   private q = new THREE.Quaternion();
   private v = new THREE.Vector3();
@@ -40,6 +43,12 @@ export class City {
     this.buildBlocks(r);
     this.plant(r);
     this.traffic(r, roads);
+  }
+
+  /** for slow machines: no shrubs, and only part of every stand of trees */
+  lowDetail() {
+    for (const m of this.bushes) m.visible = false;
+    for (const m of this.trees) m.count = Math.ceil(m.count * 0.55);
   }
 
   // ------------------------------------------------------------------------------------------- buildings
@@ -108,12 +117,12 @@ export class City {
 
     const std = (o: THREE.MeshStandardMaterialParameters, windows: boolean) => patchStandard(new THREE.MeshStandardMaterial({color: '#ffffff', ...o}), {windows});
     this.group.add(
-      instanced(box, std({roughness: 0.18, metalness: 0.55}, true), glass),
-      instanced(box, std({roughness: 0.75, metalness: 0.05}, true), stone),
-      instanced(box, std({roughness: 0.85, metalness: 0}, true), brick),
-      instanced(box, std({roughness: 0.8, metalness: 0}, true), walls),
-      instanced(gable, std({roughness: 0.9, metalness: 0}, false), roofs),
-      instanced(box, std({roughness: 0.7, metalness: 0.2}, false), flats),
+      ...tiles(box, std({roughness: 0.18, metalness: 0.55}, true), glass),
+      ...tiles(box, std({roughness: 0.75, metalness: 0.05}, true), stone),
+      ...tiles(box, std({roughness: 0.85, metalness: 0}, true), brick),
+      ...tiles(box, std({roughness: 0.8, metalness: 0}, true), walls),
+      ...tiles(gable, std({roughness: 0.9, metalness: 0}, false), roofs),
+      ...tiles(box, std({roughness: 0.7, metalness: 0.2}, false), flats),
     );
   }
 
@@ -165,7 +174,7 @@ export class City {
     const body = new THREE.BoxGeometry(2.2, 4.8, 1.1).translate(0, 0, 0.8);
     const cabin = new THREE.BoxGeometry(2, 2.4, 0.9).translate(0, -0.3, 1.75);
     const geo = mergeGeometries([body, cabin])!;
-    const N = 340;
+    const N = 160;
     this.cars = new THREE.InstancedMesh(geo, patchStandard(new THREE.MeshStandardMaterial({color: '#ffffff', roughness: 0.4, metalness: 0.3}), {}), N);
     this.cars.frustumCulled = false;
     const tones = ['#e8ecef', '#20242a', '#b23a32', '#2f5c9e', '#c9ccd0', '#d6a12c'];
@@ -218,8 +227,8 @@ export class City {
     const broad: Place[] = [];
     const pine: Place[] = [];
     const bush: Place[] = [];
-    const greens = ['#3f6a2c', '#4f7a30', '#335c2a', '#5d8036', '#2f5130', '#6d8a3a'];
-    const pines = ['#24432a', '#2c4d31', '#1f3a28'];
+    const greens = ['#5c7f38', '#6e8c3c', '#4b7033', '#7d9443', '#47653a', '#8a9a48', '#667a36'];
+    const pines = ['#3d5f3a', '#486b40', '#355336'];
     const c = () => greens[Math.floor(r() * greens.length)];
     const add = (list: Place[], x: number, z: number, s: number, tone: string) => {
       const y = this.t.surface(x, z);
@@ -227,7 +236,7 @@ export class City {
       list.push({x, y: y - 0.4, z, sx: s, sy: s * (0.85 + r() * 0.35), sz: s, yaw: r() * 6.28, c: tone});
     };
     // town: trees in the gardens between houses and along the streets
-    for (let n = 0; n < 30000 && broad.length < 6500; n++) {
+    for (let n = 0; n < 30000 && broad.length < 4200; n++) {
       const gx = (r() * 2 - 1) * 27 * PLOT;
       const gz = -130 - r() * 30 * PLOT;
       const i = Math.round(gx / PLOT);
@@ -242,11 +251,11 @@ export class City {
       add(r() < 0.82 ? broad : pine, x, z, 4 + r() * 3.5, c());
     }
     // river banks
-    for (let z = -5200; z < -90; z += 9) {
+    for (let z = -4200; z < -90; z += 12) {
       for (const side of [-1, 1]) if (r() < 0.8) add(broad, riverX(z) + side * (73 + r() * 14), z + r() * 8, 4 + r() * 3, c());
     }
     // forests on the hills around the town and up the valley
-    for (let n = 0; n < 130000 && pine.length + broad.length < 22000; n++) {
+    for (let n = 0; n < 130000 && pine.length + broad.length < 11000; n++) {
       const x = (r() * 2 - 1) * 2600;
       const z = 250 - r() * 5200;
       const inTown = Math.abs(x) < 1280 && z > -1600;
@@ -256,17 +265,27 @@ export class City {
       const dense = smoothstep(0.02, 0.3, wood);
       if (r() > dense) continue;
       const conifer = perlin(x * 0.002, z * 0.002) > 0;
-      add(conifer ? pine : broad, x, z, 6 + r() * 5, conifer ? pines[Math.floor(r() * 3)] : c());
+      add(conifer ? pine : broad, x, z, 8 + r() * 6, conifer ? pines[Math.floor(r() * 3)] : c());
     }
     // shrubs
-    for (let n = 0; n < 20000 && bush.length < 6000; n++) {
+    for (let n = 0; n < 20000 && bush.length < 2200; n++) {
       const x = (r() * 2 - 1) * 1700;
       const z = 120 - r() * 2600;
       if (coastZ(x) - z < 70 || fbm(x * 0.012, z * 0.012, 2) < 0) continue;
       add(bush, x, z, 1.4 + r() * 1.8, c());
     }
-    const leaf = () => patchStandard(new THREE.MeshStandardMaterial({color: '#ffffff', roughness: 0.95, vertexColors: true}), {});
-    this.group.add(instanced(broadleaf(), leaf(), broad), instanced(conifer(), leaf(), pine), instanced(shrub(), leaf(), bush));
+    // two shapes of each, so neighbours are not copies
+    const leaf = foliageMaterial();
+    const split = (list: Place[], k: number) => list.filter((_, i) => i % 2 === k);
+    const woods = [
+      tiles(broadleaf(3), leaf, split(broad, 0)),
+      tiles(broadleaf(8), leaf, split(broad, 1)),
+      tiles(conifer(5), leaf, split(pine, 0)),
+      tiles(conifer(12), leaf, split(pine, 1)),
+    ];
+    this.trees = woods.flat();
+    this.bushes = tiles(shrub(21), leaf, bush);
+    this.group.add(...this.trees, ...this.bushes);
   }
 }
 
@@ -296,10 +315,22 @@ function instanced(geo: THREE.BufferGeometry, mat: THREE.Material, list: Place[]
     mesh.setColorAt(i, col.set(p.c));
   });
   mesh.count = list.length;
-  mesh.frustumCulled = false;
+  mesh.computeBoundingSphere();
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   return mesh;
+}
+
+/** one instanced mesh per 700 m square, so that whatever is out of view is skipped */
+function tiles(geo: THREE.BufferGeometry, mat: THREE.Material, list: Place[]) {
+  const cells = new Map<string, Place[]>();
+  for (const p of list) {
+    const key = `${Math.floor(p.x / 700)},${Math.floor(p.z / 700)}`;
+    const cell = cells.get(key);
+    if (cell) cell.push(p);
+    else cells.set(key, [p]);
+  }
+  return [...cells.values()].map((c) => instanced(geo, mat, c));
 }
 
 /** unit gable roof: footprint 1×1, ridge along x at height 1 */
@@ -313,55 +344,6 @@ function gableRoof() {
   g.translate(0, 0, -0.5);
   g.rotateY(Math.PI / 2);
   return g;
-}
-
-/** paint a whole geometry one vertex colour (multiplied by the instance colour) */
-function paint(g: THREE.BufferGeometry, r: number, gr: number, b: number) {
-  const out = g.index ? g.toNonIndexed() : g;
-  const n = out.attributes.position.count;
-  const c = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) c.set([r, gr, b], i * 3);
-  out.setAttribute('color', new THREE.BufferAttribute(c, 3));
-  out.deleteAttribute('uv');
-  return out;
-}
-
-/** a ragged clump of foliage with soft (outward) normals */
-function clump(x: number, y: number, z: number, rad: number, seed: number, tone: number) {
-  const g = new THREE.IcosahedronGeometry(rad, 1);
-  const p = g.attributes.position as THREE.BufferAttribute;
-  const n = new Float32Array(p.count * 3);
-  const v = new THREE.Vector3();
-  for (let i = 0; i < p.count; i++) {
-    v.fromBufferAttribute(p, i);
-    const k = 1 + 0.34 * perlin(v.x * 4.1 + seed, v.z * 4.1 + v.y * 3.3);
-    v.multiplyScalar(k);
-    p.setXYZ(i, v.x + x, v.y * 0.86 + y, v.z + z);
-    v.normalize();
-    n.set([v.x, v.y, v.z], i * 3);
-  }
-  g.setAttribute('normal', new THREE.BufferAttribute(n, 3));
-  return paint(g, tone, tone, tone);
-}
-
-/** unit broadleaf tree, about 2 units tall */
-function broadleaf() {
-  const trunk = paint(new THREE.CylinderGeometry(0.09, 0.14, 0.9, 5).translate(0, 0.45, 0), 1.3, 0.62, 0.55);
-  return mergeGeometries([trunk, clump(0, 1.35, 0, 0.68, 1, 1.0), clump(0.45, 1.08, 0.15, 0.45, 5, 0.82), clump(-0.4, 1.15, -0.25, 0.46, 9, 0.9), clump(-0.05, 1.72, 0.1, 0.42, 13, 1.18)])!;
-}
-
-function conifer() {
-  const trunk = paint(new THREE.CylinderGeometry(0.07, 0.11, 0.5, 5).translate(0, 0.25, 0), 1.3, 0.62, 0.55);
-  const tiers = [
-    [0.66, 0.95, 0.82],
-    [0.52, 0.85, 1.3],
-    [0.36, 0.75, 1.78],
-  ].map(([rad, h, y], i) => paint(new THREE.ConeGeometry(rad, h, 7).translate(0, y, 0), 0.85 + i * 0.12, 0.85 + i * 0.12, 0.85 + i * 0.12));
-  return mergeGeometries([trunk, ...tiers])!;
-}
-
-function shrub() {
-  return mergeGeometries([clump(0, 0.55, 0, 0.8, 21, 1), clump(0.6, 0.35, 0.3, 0.5, 33, 0.85)])!;
 }
 
 /** asphalt strip along a polyline, with centre and edge markings */
