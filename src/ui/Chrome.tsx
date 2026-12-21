@@ -1,18 +1,10 @@
 import {forwardRef, useEffect, useRef, useState} from 'react';
+import icon from '../assets/kola-app-icon.svg';
 import {BRAND, CHAPTERS, NAV} from '../content';
 
-/** The mark: a globe of meridians inside a lens ring. */
+/** The company icon (design/logo/v4/kola-app-icon.svg, unmodified). */
 export function Mark({size = 20, className = ''}: {size?: number; className?: string}) {
-  return (
-    <svg width={size} height={size} viewBox="-12 -12 24 24" className={className} aria-hidden>
-      <g fill="none" stroke="currentColor" strokeWidth="0.9">
-        <circle r="10.4" opacity="0.55" />
-        <circle r="7.4" />
-        <ellipse rx="3.3" ry="7.4" />
-        <path d="M-7.4 0H7.4M-6.4 -3.7H6.4M-6.4 3.7H6.4" />
-      </g>
-    </svg>
-  );
+  return <img src={icon} width={size} height={size} className={className} alt="" aria-hidden />;
 }
 
 export function Nav({onJump}: {onJump: (p: number) => void}) {
@@ -29,7 +21,7 @@ export function Nav({onJump}: {onJump: (p: number) => void}) {
         className="pointer-events-auto flex items-center gap-3"
         aria-label={`${BRAND}，回到顶部`}
       >
-        <Mark size={24} className="text-pearl drop-shadow-[0_1px_8px_rgba(3,10,32,0.45)]" />
+        <Mark size={34} className="drop-shadow-[0_2px_10px_rgba(3,10,32,0.4)]" />
         <span className="halo font-sans text-[17px] font-[560] tracking-[0.06em] text-pearl">{BRAND}</span>
       </a>
 
@@ -189,7 +181,7 @@ export function Loader({progress, ready}: {progress: number; ready: boolean}) {
       className={`fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#06182c] text-pearl transition-opacity duration-[1200ms] ease-out ${ready ? 'pointer-events-none opacity-0' : 'opacity-100'}`}
       aria-hidden={ready}
     >
-      <Mark size={40} className="text-pearl/90" />
+      <Mark size={76} />
       <span className="mt-5 font-sans text-[24px] font-[560] tracking-[0.08em]">{BRAND}</span>
       <span className="mt-9 h-px w-44 overflow-hidden bg-pearl/15">
         <span className="block h-full bg-pearl/80 transition-[width] duration-500" style={{width: `${Math.round(progress * 100)}%`}} />
