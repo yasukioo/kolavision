@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {City} from './city';
 import {Clouds, DECK} from './clouds';
+import {Afterburner, findNozzles} from './flame';
 import {MU} from './materials';
 import {Post} from './post';
 import {buildEnvironment, createSky} from './sky';
@@ -48,6 +49,7 @@ export class Engine {
   private water!: Water;
   private clouds!: Clouds;
   private jet!: THREE.Group;
+  private burner!: Afterburner;
   private ship!: THREE.Group;
   private sub!: THREE.Group;
   private prop!: THREE.Group;
@@ -113,6 +115,10 @@ export class Engine {
 
     this.jet = buildJet();
     await loadJetModel(this.jet).catch((e) => console.warn('[kolavision] jet model not loaded', e));
+    const nozzles = findNozzles(this.jet);
+    // (the fallback numbers are the built-in airframe's)
+    this.burner = new Afterburner(nozzles?.at ?? [new THREE.Vector3(-0.55, -0.22, 8.55), new THREE.Vector3(0.55, -0.22, 8.55)], nozzles?.radius ?? 0.4);
+    this.jet.add(this.burner.group);
     this.ship = buildShip();
     const sub = buildSubmarine();
     this.sub = sub.group;
@@ -248,6 +254,7 @@ export class Engine {
     // ---- the jet, held in camera space
     this.jet.visible = f.jet > 0.002;
     if (this.jet.visible) {
+      this.burner.update(t);
       const bob = Math.sin(t * 0.9) * 0.35 * calm;
       const narrow = this.w / this.h < 1;
       this.tmpV.set(f.jx * (narrow ? 0.12 : 1) + Math.sin(t * 0.37) * 0.6 * calm, f.jy + bob + (narrow ? 2 : 0), f.jz * (narrow ? 1.25 : 1));
@@ -255,6 +262,7 @@ export class Engine {
       const base = this.tmpQ.setFromRotationMatrix(new THREE.Matrix4().lookAt(new THREE.Vector3(f.cx, f.cy, f.cz), this.look, new THREE.Vector3(0, 1, 0)));
       this.jet.position.copy(this.tmpV.applyQuaternion(base).add(new THREE.Vector3(f.cx, f.cy, f.cz)));
       this.jet.quaternion.copy(base);
+      this.jet.rotateY(f.jYaw);
       this.jet.rotateX(f.jPitch);
       this.jet.rotateZ(f.jRoll + Math.sin(t * 0.6) * 0.04 * calm);
     }

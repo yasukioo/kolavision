@@ -107,12 +107,13 @@ export interface Frame {
   jz: number;
   jRoll: number;
   jPitch: number;
+  jYaw: number; // nose turned left of the flight line, so the plume is seen at an angle
   ship: number; // 0..1 how far the frigate has steamed
   card: number; // 0..1 platform card
 }
 
 export function makeFrame(): Frame {
-  return {cx: 0, cy: 0, cz: 0, tx: 0, ty: 0, tz: 0, fov: 40, shiftX: 0, wire: 0, jet: 1, jx: 0, jy: 0, jz: 0, jRoll: 0, jPitch: 0, ship: 0, card: 0};
+  return {cx: 0, cy: 0, cz: 0, tx: 0, ty: 0, tz: 0, fov: 40, shiftX: 0, wire: 0, jet: 1, jx: 0, jy: 0, jz: 0, jRoll: 0, jPitch: 0, jYaw: 0, ship: 0, card: 0};
 }
 
 export function sample(p: number, f: Frame): Frame {
@@ -132,6 +133,7 @@ export function sample(p: number, f: Frame): Frame {
   f.jz = T.jetZ.at(p);
   f.jRoll = T.jetRoll.at(p);
   f.jPitch = T.jetPitch.at(p);
+  f.jYaw = 0.42 * (1 - smooth(range(p, 0.09, 0.15)));
   f.ship = range(p, 0.45, 0.68);
   f.card = smooth(range(p, 0.88, 0.95));
   return f;
