@@ -4,15 +4,12 @@ import {CAUSTIC, NOISE} from './glsl';
 /** uniforms the patched standard materials share */
 export const MU = {
   uTime: {value: 0},
-  uGrid: {value: 0},
-  uScan: {value: new THREE.Vector3(0, -2000, 0)}, // x, z, radius of the sweeping scan ring
-  uGridCol: {value: new THREE.Color('#5fd4ff')},
   uCausticK: {value: 1},
 };
 
 /**
  * Patch a MeshStandardMaterial: world position varying, caustics on everything below the waterline,
- * and (optionally) the geographic grid / contour / scan overlay on dry land.
+ * and (optionally) fine ground cover on the terrain or glazing on buildings.
  */
 export function patchStandard(mat: THREE.MeshStandardMaterial, opts: {grid?: boolean; windows?: boolean; causticScale?: number} = {}) {
   const grid = !!opts.grid;
@@ -37,9 +34,6 @@ export function patchStandard(mat: THREE.MeshStandardMaterial, opts: {grid?: boo
         `#include <common>
 varying vec3 vWPos;
 uniform float uTime;
-uniform float uGrid;
-uniform vec3 uScan;
-uniform vec3 uGridCol;
 uniform float uCausticK;
 ${NOISE}
 ${CAUSTIC}`,
@@ -108,22 +102,7 @@ ${
     totalEmissiveRadiance += diffuseColor.rgb * (ca * 0.7 + cb * 0.5) * k * under * uCausticK * 1.6;
   }
 }
-${
-  grid
-    ? `if (uGrid > 0.001 && vWPos.y > 5.0) {
-  vec2 g = abs(fract(vWPos.xz / 500.0 - 0.5) - 0.5) * 500.0;
-  vec2 gw = fwidth(vWPos.xz);
-  float line = 1.0 - smoothstep(0.0, 1.0, min(g.x / (gw.x * 1.4 + 1.2), g.y / (gw.y * 1.4 + 1.2)));
-  float ch = abs(fract(vWPos.y / 50.0 - 0.5) - 0.5) * 50.0;
-  float cw = fwidth(vWPos.y);
-  float contour = 1.0 - smoothstep(0.0, 1.0, ch / (cw * 1.2 + 0.15));
-  float r = length(vWPos.xz - uScan.xy);
-  float ring = exp(-pow((r - uScan.z) / 55.0, 2.0)) * (1.0 - smoothstep(2200.0, 3400.0, uScan.z));
-  float trail = smoothstep(uScan.z - 600.0, uScan.z, r) * step(r, uScan.z) * 0.12 * (1.0 - smoothstep(2200.0, 3400.0, uScan.z));
-  totalEmissiveRadiance += uGridCol * (line * 1.1 + contour * 0.28 + ring * 1.6 + trail) * uGrid;
-}`
-    : ''
-}`,
+`,
       );
   };
   mat.customProgramCacheKey = () => `patched-${grid ? 'g' : 'n'}-${windows ? 'w' : 'n'}-${cs}`;

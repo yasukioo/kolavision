@@ -8,7 +8,7 @@ import {DEPTH_REGION, Terrain} from './terrain';
 import {makeFrame, sample} from './timeline';
 import {Bubbles, Shafts, Snow} from './underwater';
 import {PAL, U} from './uniforms';
-import {buildJet, buildShip, buildSubmarine} from './vehicles';
+import {buildJet, buildShip, buildSubmarine, loadJetModel} from './vehicles';
 import {clamp01, damp, DEG, smoothstep} from './util';
 import {Water} from './water';
 
@@ -43,6 +43,11 @@ export class Engine {
   altitude = 0;
 
   private sky!: THREE.Mesh;
+  private wireBack = new THREE.Color('#061a2e');
+  private wireEdge = new THREE.Color('#9fe6ff').multiplyScalar(1.4);
+  private wireFill = new THREE.MeshBasicMaterial({color: '#08223a', polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2});
+  private wireLand = new THREE.MeshBasicMaterial({color: '#176a8e', wireframe: true});
+  private wireTown = new THREE.MeshBasicMaterial({color: '#8fe4ff', wireframe: true});
   private terrain!: Terrain;
   private city!: City;
   private water!: Water;
@@ -112,6 +117,7 @@ export class Engine {
     onProgress(0.55);
 
     this.jet = buildJet();
+    await loadJetModel(this.jet).catch((e) => console.warn('[kolavision] jet model not loaded', e));
     this.ship = buildShip();
     const sub = buildSubmarine();
     this.sub = sub.group;
@@ -233,11 +239,6 @@ export class Engine {
     this.sky.position.copy(cam.position);
     this.water.follow(cam.position);
 
-    // ---- terrain overlay: grid + a scan ring sweeping out from the valley
-    MU.uGrid.value = f.grid;
-    const scanT = (t % 7) / 7;
-    MU.uScan.value.set(80, -2300, scanT * 3600);
-
     // ---- clouds drift past (the flight illusion), sorted a few times per second
     this.clouds.setDrift(t * 38 * calm);
     this.sortT += dt;
@@ -345,6 +346,50 @@ export class Engine {
     U.uCam.value.copy(cam.position);
   }
 
+  /**
+   * Redraw the part of the frame right of `from` (0..1 of the width) as a wireframe of the terrain and the town:
+   * a dark solid fill first so hidden lines stay hidden, then the triangle edges, then a bright divider.
+   */
+  private renderWire(rt: THREE.WebGLRenderTarget, from: number) {
+    const r = this.renderer;
+    const x = Math.round(rt.width * from);
+    const others = [this.sky, this.water.mesh, this.clouds.mesh, this.jet, this.ship, this.terrain.rocks];
+    const was = others.map((o) => o.visible);
+    for (const o of others) o.visible = false;
+    this.city.showPlants(false);
+    const fogColor = this.fog.color.clone();
+    this.fog.color.copy(this.wireBack);
+
+    rt.scissorTest = true;
+    rt.scissor.set(x, 0, rt.width - x, rt.height);
+    r.setRenderTarget(rt);
+    r.setClearColor(this.wireBack, 1);
+    r.clear(true, true, false);
+    r.autoClear = false; // the three passes below stack on each other
+    this.scene.overrideMaterial = this.wireFill;
+    r.render(this.scene, this.camera);
+    this.city.group.visible = false;
+    this.scene.overrideMaterial = this.wireLand;
+    r.render(this.scene, this.camera);
+    this.city.group.visible = true;
+    this.terrain.mesh.visible = false;
+    this.scene.overrideMaterial = this.wireTown;
+    r.render(this.scene, this.camera);
+    this.terrain.mesh.visible = true;
+    this.scene.overrideMaterial = null;
+    r.autoClear = true;
+
+    rt.scissor.set(x - Math.max(1, Math.round(rt.width / 900)), 0, Math.max(2, Math.round(rt.width / 700)), rt.height);
+    r.setRenderTarget(rt);
+    r.setClearColor(this.wireEdge, 1);
+    r.clear(true, false, false);
+    rt.scissorTest = false;
+
+    others.forEach((o, i) => (o.visible = was[i]));
+    this.city.showPlants(true);
+    this.fog.color.copy(fogColor);
+  }
+
   private renderFrame(dt: number) {
     dt = Math.min(dt, 0.1);
     this.time += dt;
@@ -362,6 +407,7 @@ export class Engine {
       pc.uDual.value = 1;
     } else {
       this.renderSide(camY >= 0 ? 1 : -1, this.rtA);
+      if (this.frame.wire > 0.002) this.renderWire(this.rtA, 1 - (this.w < this.h ? 0.5 : 0.48) * this.frame.wire);
       pc.uDual.value = 0;
     }
     pc.uUnder.value = camY < 0 ? 1 : 0;

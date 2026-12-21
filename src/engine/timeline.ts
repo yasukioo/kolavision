@@ -100,7 +100,7 @@ export interface Frame {
   tz: number;
   fov: number;
   shiftX: number;
-  grid: number; // 0..1 geographic grid + contour overlay on the land
+  wire: number; // 0..1 how far the wireframe half has slid in over the land
   jet: number; // 0..1 jet present
   jx: number;
   jy: number;
@@ -112,7 +112,7 @@ export interface Frame {
 }
 
 export function makeFrame(): Frame {
-  return {cx: 0, cy: 0, cz: 0, tx: 0, ty: 0, tz: 0, fov: 40, shiftX: 0, grid: 0, jet: 1, jx: 0, jy: 0, jz: 0, jRoll: 0, jPitch: 0, ship: 0, card: 0};
+  return {cx: 0, cy: 0, cz: 0, tx: 0, ty: 0, tz: 0, fov: 40, shiftX: 0, wire: 0, jet: 1, jx: 0, jy: 0, jz: 0, jRoll: 0, jPitch: 0, ship: 0, card: 0};
 }
 
 export function sample(p: number, f: Frame): Frame {
@@ -124,7 +124,7 @@ export function sample(p: number, f: Frame): Frame {
   f.tz = T.tz.at(p);
   f.fov = T.fov.at(p);
   f.shiftX = T.shiftX.at(p);
-  f.grid = smooth(range(p, 0.27, 0.33)) * (1 - smooth(range(p, 0.43, 0.49)));
+  f.wire = smooth(range(p, 0.27, 0.34)) * (1 - smooth(range(p, 0.44, 0.5)));
   f.jet = 1 - smooth(range(p, 0.16, 0.2));
   f.jx = T.jetX.at(p);
   f.jy = T.jetY.at(p);

@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import {NOISE} from './glsl';
 import {patchStandard} from './materials';
 
@@ -185,6 +187,41 @@ export function buildJet() {
     g.add(m);
   }
   return g;
+}
+
+/**
+ * Swap the built-in airframe for `models/fa18f.glb` when that file is present (it is not part of the repository:
+ * see .gitignore). The model is turned nose to −z, scaled to the Super Hornet's 18.3 m and centred.
+ * Resolves false, leaving the built-in jet, when there is no file.
+ */
+export async function loadJetModel(jet: THREE.Group) {
+  const res = await fetch(`${import.meta.env.BASE_URL}models/fa18f.glb`);
+  // a dev server answers a missing file with its HTML page
+  if (!res.ok || res.headers.get('content-type')?.includes('text/html')) return false;
+  const loader = new GLTFLoader();
+  loader.setMeshoptDecoder(MeshoptDecoder);
+  const {scene} = await loader.parseAsync(await res.arrayBuffer(), '');
+  scene.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(scene);
+  const size = box.getSize(new THREE.Vector3());
+  const centre = box.getCenter(new THREE.Vector3());
+  // the canopy sits forward of the middle: that end is the nose
+  const glass = new THREE.Box3();
+  scene.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (mesh.isMesh && (mesh.material as THREE.Material).name === 'Glass') glass.expandByObject(mesh);
+  });
+  const nose = glass.getCenter(new THREE.Vector3()).sub(centre).setY(0);
+  if (Math.abs(nose.x) > Math.abs(nose.z)) nose.set(Math.sign(nose.x), 0, 0);
+  else nose.set(0, 0, Math.sign(nose.z));
+  scene.position.sub(centre);
+  const turn = new THREE.Group();
+  turn.add(scene);
+  turn.quaternion.setFromUnitVectors(nose, new THREE.Vector3(0, 0, -1));
+  turn.scale.setScalar(18.3 / Math.max(size.x, size.z));
+  jet.clear();
+  jet.add(turn);
+  return true;
 }
 
 // ------------------------------------------------------------------------------------------------ Arleigh Burke
