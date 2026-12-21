@@ -124,7 +124,8 @@ export function sample(p: number, f: Frame): Frame {
   f.tz = T.tz.at(p);
   f.fov = T.fov.at(p);
   f.shiftX = T.shiftX.at(p);
-  f.wire = smooth(range(p, 0.27, 0.34)) * (1 - smooth(range(p, 0.44, 0.5)));
+  // held all the way over the land; dropped only once the camera is out at sea, before it can see the seabed
+  f.wire = smooth(range(p, 0.27, 0.34)) * (1 - smooth(range(p, 0.6, 0.63)));
   f.jet = 1 - smooth(range(p, 0.16, 0.2));
   f.jx = T.jetX.at(p);
   f.jy = T.jetY.at(p);

@@ -132,7 +132,9 @@ export class City {
     const roads: THREE.Vector3[][] = [];
     const decks: Place[] = [];
     const piers: Place[] = [];
-    const line = (from: (s: number) => [number, number], s0: number, s1: number, bridge: boolean) => {
+    // `layer`: each family of roads sits a few centimetres apart, so that where two cross or run together they do
+    // not fight over the same depth and flicker
+    const line = (from: (s: number) => [number, number], s0: number, s1: number, bridge: boolean, layer: number) => {
       let run: THREE.Vector3[] = [];
       const flush = () => {
         if (run.length > 2) roads.push(run);
@@ -146,7 +148,7 @@ export class City {
           flush();
           continue;
         }
-        const y = overRiver ? Math.max(ground + 0.8, 6.5) : ground + 0.8;
+        const y = (overRiver ? Math.max(ground + 0.8, 6.5) : ground + 0.8) + layer * 0.14;
         run.push(new THREE.Vector3(x, y, z));
         if (overRiver) {
           decks.push({x, y: y - 1.6, z, sx: 15, sy: 1.4, sz: 13, yaw: Math.atan2(from(s + 6)[0] - from(s - 6)[0], from(s + 6)[1] - from(s - 6)[1]), c: '#b9b6ae'});
@@ -156,12 +158,12 @@ export class City {
       flush();
     };
     // cross streets (bridging the river at every other one) and avenues
-    for (let j = 4; j < 30; j += 5) line((s) => toWorld(s, -160 - j * PLOT), -27 * PLOT, 27 * PLOT, j % 10 === 4);
-    for (let i = -25; i <= 25; i += 5) line((s) => toWorld(i * PLOT, s), -160 - 29 * PLOT, -100, false);
+    for (let j = 4; j < 30; j += 5) line((s) => toWorld(s, -160 - j * PLOT), -27 * PLOT, 27 * PLOT, j % 10 === 4, 0);
+    for (let i = -25; i <= 25; i += 5) line((s) => toWorld(i * PLOT, s), -160 - 29 * PLOT, -100, false, 1);
     // embankment roads on both banks, and on up the valley
-    for (const side of [-1, 1]) line((s) => [riverX(s) + side * 96, s], -5200, 60, false);
+    for (const side of [-1, 1]) line((s) => [riverX(s) + side * 96, s], -5200, 60, false, 2);
     // the shore road
-    line((s) => [s, coastZ(s) - 112], -1250, 1250, true);
+    line((s) => [s, coastZ(s) - 112], -1250, 1250, true, 3);
 
     for (const path of roads) this.group.add(ribbon(path, 11));
     const box = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
@@ -394,11 +396,16 @@ ${WIRE_CLEAR_SPAN}
 {
   float ax = abs(vRoad.x);
   float aw = fwidth(vRoad.x);
-  float centre = 1.0 - smoothstep(0.045, 0.045 + aw, ax);
-  float edge = (1.0 - smoothstep(0.035, 0.035 + aw, abs(ax - 0.86)));
-  float fade = 1.0 - smoothstep(0.12, 0.6, aw);
+  // a marking thinner than a pixel is dimmed by the share of the pixel it covers, instead of blinking in and out
+  float centre = (1.0 - smoothstep(0.045, 0.045 + aw, ax)) * min(1.0, 0.09 / max(aw, 1e-4));
+  float edge = (1.0 - smoothstep(0.035, 0.035 + aw, abs(ax - 0.86))) * min(1.0, 0.07 / max(aw, 1e-4));
+  float fade = 1.0 - smoothstep(0.08, 0.35, aw);
+  // the dashes need filtering along the road too: once a dash is only a few pixels long, draw its average
+  float along = vRoad.y / 9.0;
+  float al = fwidth(along);
+  float dash = mix(step(0.35, fract(along)), 0.65, smoothstep(0.08, 0.3, al));
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.75, 0.55, 0.08), centre * fade);
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.7), edge * fade * step(0.35, fract(vRoad.y / 9.0)));
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.7), edge * fade * dash);
 }`,
     );
   };

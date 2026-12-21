@@ -198,7 +198,9 @@ export class Engine {
     cam.position.set(f.cx, f.cy, f.cz);
     // gentle flight sway above water, slow drift below
     const sway = Math.sin(t * 0.31) * 0.6 + Math.sin(t * 0.17) * 0.4;
-    if (f.cy > 3) cam.position.y += sway * Math.min(1, f.cy / 200) * 1.5 * calm;
+    // only high up: close to the ground the smallest drift makes road markings and thin lines crawl
+    const high = smoothstep(900, 1600, f.cy);
+    cam.position.y += sway * 1.5 * calm * high;
     this.look.set(f.tx, f.ty, f.tz);
     cam.up.set(0, 1, 0);
     cam.lookAt(this.look);
@@ -209,7 +211,7 @@ export class Engine {
     cam.rotateY(yaw);
     cam.rotateX(pitch);
     // bank slightly while flying
-    if (f.cy > 200) cam.rotateZ(Math.sin(t * 0.23) * 0.8 * DEG * calm);
+    cam.rotateZ(Math.sin(t * 0.23) * 0.8 * DEG * calm * high);
     // the water right in front of the lens must not be clipped while crossing the surface
     // (the higher the eye, the farther the near plane can sit: much finer depth at the shoreline)
     cam.near = Math.abs(cam.position.y) < 3 ? 0.08 : Math.min(12, Math.max(1, cam.position.y * 0.03));
