@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {broadleaf, conifer, foliageMaterial, shrub} from './foliage';
-import {patchStandard} from './materials';
+import {MU, patchStandard, WIRE_CLEAR_SPAN, WIRE_SIDE} from './materials';
 import {coastZ, fbm, perlin, riverX} from './noise';
 import type {Terrain} from './terrain';
 import {rng, smoothstep} from './util';
@@ -165,7 +165,7 @@ export class City {
 
     for (const path of roads) this.group.add(ribbon(path, 11));
     const box = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
-    const concrete = patchStandard(new THREE.MeshStandardMaterial({color: '#ffffff', roughness: 0.85}), {});
+    const concrete = patchStandard(new THREE.MeshStandardMaterial({color: '#ffffff', roughness: 0.85}), {span: true});
     this.group.add(instanced(box, concrete, decks), instanced(box, concrete, piers));
     return roads;
   }
@@ -175,7 +175,7 @@ export class City {
     const cabin = new THREE.BoxGeometry(2, 2.4, 0.9).translate(0, -0.3, 1.75);
     const geo = mergeGeometries([body, cabin])!;
     const N = 160;
-    this.cars = new THREE.InstancedMesh(geo, patchStandard(new THREE.MeshStandardMaterial({color: '#ffffff', roughness: 0.4, metalness: 0.3}), {}), N);
+    this.cars = new THREE.InstancedMesh(geo, patchStandard(new THREE.MeshStandardMaterial({color: '#ffffff', roughness: 0.4, metalness: 0.3}), {span: true}), N);
     this.cars.frustumCulled = false;
     const tones = ['#e8ecef', '#20242a', '#b23a32', '#2f5c9e', '#c9ccd0', '#d6a12c'];
     const c = new THREE.Color();
@@ -384,10 +384,13 @@ function roadMaterial() {
   if (road) return road;
   road = new THREE.MeshStandardMaterial({color: '#3a3f46', roughness: 0.9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4});
   road.onBeforeCompile = (sh) => {
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vRoad;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRoad = uv;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vRoad;').replace(
+    sh.uniforms.uWire = MU.uWire;
+    // the ribbons are built in world coordinates, so `position` is the world position
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vRoad;\nvarying vec3 vWPos;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRoad = uv;\nvWPos = position;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vRoad;\nvarying vec3 vWPos;\nuniform float uWire;\n${WIRE_SIDE}`).replace(
       '#include <color_fragment>',
       `#include <color_fragment>
+${WIRE_CLEAR_SPAN}
 {
   float ax = abs(vRoad.x);
   float aw = fwidth(vRoad.x);

@@ -13,9 +13,27 @@ export const MU = {
  * Patch a MeshStandardMaterial: world position varying, caustics on everything below the waterline,
  * and (optionally) fine ground cover on the terrain or glazing on buildings.
  */
-export function patchStandard(mat: THREE.MeshStandardMaterial, opts: {grid?: boolean; windows?: boolean; causticScale?: number} = {}) {
+/**
+ * Where the wireframe has taken over, as a GLSL function of the world position: > 0 is that far inside the wire side.
+ * The centre line matches riverX() in noise.ts; the wire side is the one on the right of the screen (−x).
+ */
+export const WIRE_SIDE = /* glsl */ `
+float wireSide(vec3 p, float amount) {
+  float rx = 70.0 + 150.0 * sin(p.z * 0.0019 + 0.4) + 60.0 * sin(p.z * 0.0047);
+  return rx - (1.0 - amount) * 2600.0 - p.x;
+}`;
+
+/** buildings, trees and the rest stand aside on the wire side (bridges keep their span over the water) */
+export const WIRE_CLEAR = 'if (uWire > 0.001 && vWPos.y > 0.3 && wireSide(vWPos, uWire) > 55.0) discard;';
+
+/** the same for whatever crosses the river (bridges, their road and cars): once the sweep arrives it goes whole */
+export const WIRE_CLEAR_SPAN = `${WIRE_CLEAR}
+if (uWire > 0.9 && wireSide(vWPos, uWire) + (1.0 - uWire) * 2600.0 > -90.0) discard;`;
+
+export function patchStandard(mat: THREE.MeshStandardMaterial, opts: {grid?: boolean; windows?: boolean; span?: boolean; causticScale?: number} = {}) {
   const grid = !!opts.grid;
   const windows = !!opts.windows;
+  const clear = opts.span ? WIRE_CLEAR_SPAN : WIRE_CLEAR;
   const cs = (opts.causticScale ?? 22).toFixed(1);
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, MU);
@@ -36,7 +54,9 @@ export function patchStandard(mat: THREE.MeshStandardMaterial, opts: {grid?: boo
         '#include <common>',
         `#include <common>
 varying vec3 vWPos;
-${grid ? 'varying vec2 vCell;\nuniform float uWire;' : ''}
+${grid ? 'varying vec2 vCell;' : ''}
+uniform float uWire;
+${WIRE_SIDE}
 uniform float uTime;
 uniform float uCausticK;
 ${NOISE}
@@ -97,21 +117,19 @@ ${
 ${
   grid
     ? `if (uWire > 0.001) {
-  // same centre line as riverX() in noise.ts; the wire side is the one on the right of the screen (−x)
-  float rx = 70.0 + 150.0 * sin(vWPos.z * 0.0019 + 0.4) + 60.0 * sin(vWPos.z * 0.0047);
-  float edge = rx - (1.0 - uWire) * 2600.0;
-  if (vWPos.x < edge) {
+  float inside = wireSide(vWPos, uWire);
+  if (inside > 0.0) {
     vec3 g = vec3(vCell, vCell.x + vCell.y); // the two grid directions and the cell diagonal
     vec3 d = abs(fract(g - 0.5) - 0.5) / max(fwidth(g), vec3(1e-4));
     float line = 1.0 - smoothstep(0.4, 1.4, min(min(d.x, d.y), d.z));
     // far away the cells shrink below a few pixels: settle to an even tint instead of shimmering
-    line = mix(line, 0.3, smoothstep(0.12, 0.45, max(fwidth(vCell.x), fwidth(vCell.y))));
-    float border = 1.0 - smoothstep(0.0, 2.5 * fwidth(vWPos.x) + 1.0, edge - vWPos.x);
+    line = mix(line, 0.1, smoothstep(0.12, 0.45, max(fwidth(vCell.x), fwidth(vCell.y))));
+    float border = 1.0 - smoothstep(0.0, 2.5 * fwidth(vWPos.x) + 1.0, inside);
     diffuseColor.rgb = vec3(0.0);
     totalEmissiveRadiance = mix(vec3(0.004, 0.022, 0.045), vec3(0.09, 0.55, 0.8), line) + vec3(0.5, 0.9, 1.1) * border;
   }
 }`
-    : ''
+    : clear
 }
 {
   float under = smoothstep(0.3, -1.5, vWPos.y);
@@ -128,6 +146,6 @@ ${
 `,
       );
   };
-  mat.customProgramCacheKey = () => `patched-${grid ? 'g' : 'n'}-${windows ? 'w' : 'n'}-${cs}`;
+  mat.customProgramCacheKey = () => `patched-${grid ? 'g' : 'n'}-${windows ? 'w' : 'n'}${opts.span ? 's' : ''}-${cs}`;
   return mat;
 }
