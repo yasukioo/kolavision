@@ -66,6 +66,42 @@ function paintedSkin(m: THREE.MeshStandardMaterial) {
 }
 
 /**
+ * A Hornet exhaust nozzle, its front at (x, y, z): a ring of overlapping petals that close in toward the back, each
+ * ending in its own tip, around a dark hollow barrel with the flame holder deep inside.
+ */
+function buildNozzle(g: THREE.Group, x: number, y: number, z: number) {
+  const metal = (color: string, roughness: number) => new THREE.MeshStandardMaterial({color, metalness: 0.85, roughness, side: THREE.DoubleSide, flatShading: true});
+  const petal = metal('#5a544e', 0.42);
+  const seam = metal('#2b2926', 0.55);
+  const liner = metal('#17150f', 0.7);
+  const add = (geo: THREE.BufferGeometry, m: THREE.Material, dz: number) => {
+    geo.translate(x, y, z + dz);
+    g.add(new THREE.Mesh(geo, m));
+  };
+  const tube = (front: number, back: number, len: number, seg: number) => new THREE.CylinderGeometry(back, front, len, seg, 1, true).rotateX(Math.PI / 2);
+
+  add(tube(0.52, 0.5, 0.3, 28), seam, 0.1); // the fixed collar
+  const N = 14;
+  const len = 0.95;
+  for (let i = 0; i < N; i++) {
+    // one petal: a slightly open slice of the converging cone, so a dark gap shows between neighbours
+    const geo = new THREE.CylinderGeometry(0.4, 0.5, len, 2, 1, true, (i / N) * Math.PI * 2, (Math.PI * 2 * 0.86) / N);
+    geo.rotateX(Math.PI / 2);
+    add(geo, petal, 0.2 + len / 2);
+    // its pointed tip, continuing the taper
+    const mid = ((i + 0.43) / N) * Math.PI * 2;
+    const tip = new THREE.ConeGeometry(0.075, 0.2, 3, 1, true).rotateX(Math.PI / 2).scale(1, 0.35, 1);
+    tip.rotateZ(-mid);
+    tip.translate(Math.sin(mid) * 0.395, -Math.cos(mid) * 0.395, 0);
+    add(tip, petal, 0.2 + len + 0.08);
+  }
+  add(tube(0.44, 0.36, 1.1, 28), liner, 0.6); // inner barrel
+  add(new THREE.CircleGeometry(0.43, 28), new THREE.MeshBasicMaterial({color: '#050403', side: THREE.DoubleSide}), 0.12);
+  add(new THREE.TorusGeometry(0.22, 0.022, 6, 24), liner, 0.2); // flame holder
+  add(new THREE.ConeGeometry(0.09, 0.3, 12).rotateX(Math.PI / 2), seam, 0.28);
+}
+
+/**
  * F/A-18 Hornet, about 17 m long and 12.3 m span, nose toward −z: leading-edge root extensions, trapezoid wing
  * with wingtip Sidewinders, side intakes, twin outward-canted fins set ahead of the stabilators, close-set engines.
  * Planforms are written as [x = out from the centre line, z = aft].
@@ -151,13 +187,7 @@ export function buildJet() {
     g.add(new THREE.Mesh(mouth, black));
     // engine and nozzle petals
     tube([[0.55, 4.4], [0.55, 6.8], [0.5, 7.5]], 1, 1, side * 0.55, -0.22, dark);
-    const nozzle = new THREE.CylinderGeometry(0.38, 0.49, 1.0, 16, 1, true);
-    nozzle.rotateX(Math.PI / 2);
-    nozzle.translate(side * 0.55, -0.22, 8.0);
-    g.add(new THREE.Mesh(nozzle, new THREE.MeshStandardMaterial({color: '#2e2b28', metalness: 0.8, roughness: 0.45, side: THREE.DoubleSide, flatShading: true})));
-    const glow = new THREE.CircleGeometry(0.34, 20);
-    glow.translate(side * 0.55, -0.22, 8.2);
-    g.add(new THREE.Mesh(glow, new THREE.MeshBasicMaterial({color: new THREE.Color('#ff7a2e').multiplyScalar(2), side: THREE.DoubleSide})));
+    buildNozzle(g, side * 0.55, -0.22, 7.45);
     // wingtip AIM-9 on its rail, and an AIM-120 under each wing
     for (const [x, y, z0, len] of [
       [side * 6.17, 0.08, 1.4, 3.0],
