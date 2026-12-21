@@ -172,7 +172,7 @@ function Experience() {
     <>
       <div ref={hostRef} className="stage" />
       <main className="relative z-0" style={{height: `${SCROLL_VH}vh`}}>
-        <h1 className="sr-only">{BRAND} 二三维视景引擎 · KolaVision 智能仿真平台</h1>
+        <h1 className="sr-only">{BRAND} 智能仿真平台</h1>
       </main>
       <Nav onJump={jump} />
       <Rail active={active} onJump={jump} />

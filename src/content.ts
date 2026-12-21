@@ -1,6 +1,6 @@
 // All copy + chapter windows. Progress p runs 0 → 1 across the whole (pinned) scroll.
 
-export const BRAND = 'KolaView';
+export const BRAND = 'KolaVision';
 export const PLATFORM = 'KolaVision';
 export const SCROLL_VH = 1200;
 
@@ -30,10 +30,10 @@ export const CHAPTERS: Chapter[] = [
     id: 'sky',
     num: '01',
     rail: '云端',
-    eyebrow: 'KolaView · 二三维视景引擎',
+    eyebrow: 'KolaVision · 智能仿真平台',
     line1: '从云海之上，',
     line2: '看见整个世界。',
-    body: 'KolaView 是 KolaVision 智能仿真平台的视景核心：大气、地形、海洋与水下，在同一个连续的场景里实时呈现。',
+    body: 'KolaVision 是面向复杂仿真场景的智能仿真平台：融合二三维视景、自主仿真、多平台互操作、专业生产工具与 AI 智能交互。',
     span: [0, 0.1],
     fadeIn: null,
     fadeOut: [0.05, 0.09],
