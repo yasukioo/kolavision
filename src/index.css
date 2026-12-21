@@ -171,6 +171,14 @@ body {
   pointer-events: auto;
 }
 
+/* while the video is full screen nothing else may lie over it (some phone browsers only fake full screen) */
+.watching-full .glass-card,
+.watching-full .copy-block,
+.watching-full header,
+.watching-full aside {
+  visibility: hidden !important;
+}
+
 /* closing card: frosted glass over the live scene */
 .glass-card {
   background: linear-gradient(160deg, rgba(10, 44, 62, 0.82), rgba(4, 22, 36, 0.88));

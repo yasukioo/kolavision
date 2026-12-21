@@ -81,6 +81,40 @@ function Experience() {
     const maxScroll = () => Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
     const progress = () => (lenis ? lenis.scroll : window.scrollY) / maxScroll();
 
+    // A full-screen video turns a phone to landscape. Page height is in vh, so the same scroll offset
+    // would then be a different page. Hold the place while full screen, and return to it after any turn.
+    let at0 = 0; // scroll fraction of the last frame
+    let held: number | null = null;
+    let release = 0;
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+    const restore = (s: number) => {
+      const y = s * maxScroll();
+      lenis?.resize();
+      lenis?.scrollTo(y, {immediate: true, force: true});
+      window.scrollTo(0, y);
+    };
+    const enterFull = () => {
+      clearTimeout(release);
+      held ??= at0;
+      document.documentElement.classList.add('watching-full');
+    };
+    const leaveFull = () => {
+      if (held === null) return;
+      clearTimeout(release);
+      // the screen turns back a moment after leaving
+      release = window.setTimeout(() => {
+        restore(held!);
+        held = null;
+        document.documentElement.classList.remove('watching-full');
+      }, 600);
+    };
+    const onFullscreen = () => {
+      const d = document as Document & {webkitFullscreenElement?: Element | null};
+      if (d.fullscreenElement || d.webkitFullscreenElement) enterFull();
+      else leaveFull();
+    };
+
     let alive = true;
     let raf = 0;
     let shown = -1;
@@ -89,7 +123,8 @@ function Experience() {
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
       lenis?.raf(now);
-      const at = fromScroll(progress());
+      at0 = held ?? progress();
+      const at = fromScroll(at0);
       engine.setProgress(at.p);
       if (!engine.ready) return;
       engine.tick(now);
@@ -140,7 +175,7 @@ function Experience() {
         const f = y >= 0 ? 40 - 38 * (Math.log10(1 + y) / Math.log10(2600)) : 40 + Math.min(18, (m / 60) * 18);
         if (dot) dot.style.transform = `translateY(${(f - 2).toFixed(1)}px)`;
       }
-      if (barRef.current) barRef.current.style.transform = `scaleX(${progress().toFixed(4)})`;
+      if (barRef.current) barRef.current.style.transform = `scaleX(${at0.toFixed(4)})`;
       const ch = at.d > 0.5 ? demoChapter : chapterAt(p);
       if (ch !== shown) {
         shown = ch;
@@ -169,17 +204,38 @@ function Experience() {
         if (alive) setFailed(true);
       });
 
-    const onResize = () => engine.resize();
+    const onResize = () => {
+      engine.resize();
+      // a turn or full screen, not the address bar sliding away
+      const turned = window.innerWidth !== width || Math.abs(window.innerHeight - height) > height * 0.25;
+      width = window.innerWidth;
+      height = window.innerHeight;
+      if (turned || held !== null) restore(held ?? at0);
+    };
     const onMove = (e: PointerEvent) => {
       if (e.pointerType === 'touch') return;
       engine.setPointer((e.clientX / window.innerWidth) * 2 - 1, -((e.clientY / window.innerHeight) * 2 - 1));
     };
     window.addEventListener('resize', onResize);
+    document.addEventListener('fullscreenchange', onFullscreen);
+    document.addEventListener('webkitfullscreenchange', onFullscreen);
+    // iPhone Safari and the Android in-app browsers report the video's full screen on the video itself
+    const player = videoRef.current;
+    const enterEvents = ['webkitbeginfullscreen', 'x5videoenterfullscreen'];
+    const leaveEvents = ['webkitendfullscreen', 'x5videoexitfullscreen'];
+    enterEvents.forEach((n) => player?.addEventListener(n, enterFull));
+    leaveEvents.forEach((n) => player?.addEventListener(n, leaveFull));
     window.addEventListener('pointermove', onMove);
     return () => {
       alive = false;
       cancelAnimationFrame(raf);
       window.removeEventListener('resize', onResize);
+      document.removeEventListener('fullscreenchange', onFullscreen);
+      document.removeEventListener('webkitfullscreenchange', onFullscreen);
+      enterEvents.forEach((n) => player?.removeEventListener(n, enterFull));
+      leaveEvents.forEach((n) => player?.removeEventListener(n, leaveFull));
+      clearTimeout(release);
+      document.documentElement.classList.remove('watching-full');
       window.removeEventListener('pointermove', onMove);
       lenis?.destroy();
       lenisRef.current = null;
