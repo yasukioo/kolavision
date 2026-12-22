@@ -79,13 +79,20 @@ export function CopyBlocks({refs, onDiscover}: {refs: React.MutableRefObject<(HT
   );
 }
 
-/** A collection of screen recordings of the product, over the held scene. The active one plays when its page is reached (see App). */
-export const Demo = forwardRef<HTMLDivElement, {setVideo: (i: number, el: HTMLVideoElement | null) => void; onSelect: (i: number) => void}>(function Demo(
-  {setVideo, onSelect},
-  ref,
-) {
+/** A tiled collection of screen recordings, over the held scene. All tiles play when the page is reached (see App); clicking one opens it full size. */
+export const Demo = forwardRef<HTMLDivElement, {setVideo: (i: number, el: HTMLVideoElement | null) => void}>(function Demo({setVideo}, ref) {
   const c = CHAPTERS.find((x) => x.id === 'demo')!;
-  const [active, setActive] = useState(0);
+  const [expanded, setExpanded] = useState<number | null>(null);
+  const lightboxVideo = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    if (expanded === null) return;
+    lightboxVideo.current?.play().catch(() => {});
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setExpanded(null);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [expanded]);
+
   return (
     <section ref={ref} aria-label={c.eyebrow} className="demo pointer-events-none fixed inset-0 z-10 flex flex-col items-center justify-center px-4" style={{opacity: 0, visibility: 'hidden'}}>
       <div className="demo-box">
@@ -95,42 +102,51 @@ export const Demo = forwardRef<HTMLDivElement, {setVideo: (i: number, el: HTMLVi
           <em>{c.line2}</em>
         </h2>
         <p className="halo mt-3 text-[13px] text-pearl/85">{c.body}</p>
-        <div className="demo-tabs pointer-events-auto mt-4 flex items-center justify-center gap-2" role="tablist">
+        <div className="demo-grid pointer-events-auto mt-5">
           {DEMO_VIDEOS.map((v, i) => (
-            <button
-              key={v.id}
-              role="tab"
-              aria-selected={active === i}
-              data-hot
-              onClick={() => {
-                setActive(i);
-                onSelect(i);
-              }}
-              className={`demo-tab halo cursor-pointer font-mono text-label uppercase ${active === i ? 'demo-tab-on' : ''}`}
-            >
-              {v.title}
+            <button key={v.id} data-hot onClick={() => setExpanded(i)} className="demo-tile cursor-pointer" aria-label={`放大查看：${v.title}`}>
+              <video
+                ref={(el) => setVideo(i, el)}
+                className="demo-tile-video"
+                src={`${import.meta.env.BASE_URL}${v.src}`}
+                poster={v.poster ? `${import.meta.env.BASE_URL}${v.poster}` : undefined}
+                preload="none"
+                muted
+                loop
+                playsInline
+              />
+              <span className="demo-tile-expand" aria-hidden>
+                <svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.3">
+                  <path d="M1 5V1h4M13 5V1H9M1 9v4h4M13 9v4H9" />
+                </svg>
+              </span>
+              <span className="demo-tile-title halo font-mono text-label uppercase">{v.title}</span>
             </button>
           ))}
         </div>
-        <div className="demo-video-frame mt-4">
-          {DEMO_VIDEOS.map((v, i) => (
-            <video
-              key={v.id}
-              ref={(el) => setVideo(i, el)}
-              className="demo-video"
-              style={{display: active === i ? 'block' : 'none'}}
-              src={`${import.meta.env.BASE_URL}${v.src}`}
-              poster={v.poster ? `${import.meta.env.BASE_URL}${v.poster}` : undefined}
-              preload="none"
-              muted
-              loop
-              playsInline
-              controls
-            />
-          ))}
-        </div>
-        <p className="halo mt-3 text-[13px] text-pearl/85">{DEMO_VIDEOS[active].body}</p>
       </div>
+
+      {expanded !== null &&
+        createPortal(
+          <div role="dialog" aria-modal="true" aria-label={DEMO_VIDEOS[expanded].title} data-lenis-prevent onClick={() => setExpanded(null)} className="demo-lightbox fixed inset-0 z-50 flex touch-none items-center justify-center p-4 md:p-10">
+            <div className="demo-lightbox-box" onClick={(e) => e.stopPropagation()}>
+              <video
+                ref={lightboxVideo}
+                className="demo-lightbox-video"
+                src={`${import.meta.env.BASE_URL}${DEMO_VIDEOS[expanded].src}`}
+                poster={DEMO_VIDEOS[expanded].poster ? `${import.meta.env.BASE_URL}${DEMO_VIDEOS[expanded].poster}` : undefined}
+                playsInline
+                controls
+                loop
+              />
+              <p className="halo mt-3 text-[13px] text-pearl/85">{DEMO_VIDEOS[expanded].body}</p>
+              <button className="chip mt-3 cursor-pointer rounded-[9px] px-5 py-2.5 text-[12px]" onClick={() => setExpanded(null)}>
+                关闭
+              </button>
+            </div>
+          </div>,
+          document.body,
+        )}
     </section>
   );
 });

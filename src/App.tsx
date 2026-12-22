@@ -47,17 +47,8 @@ function Experience() {
   const lenisRef = useRef<Lenis | null>(null);
   const demoRef = useRef<HTMLDivElement>(null);
   const videoRefs = useRef<(HTMLVideoElement | null)[]>([]);
-  const activeVideo = useRef(0);
-  const watchingVideo = useRef(false);
   const setVideo = useCallback((i: number, el: HTMLVideoElement | null) => {
     videoRefs.current[i] = el;
-  }, []);
-  const selectVideo = useCallback((i: number) => {
-    const prev = videoRefs.current[activeVideo.current];
-    const next = videoRefs.current[i];
-    if (prev && prev !== next) prev.pause();
-    activeVideo.current = i;
-    if (watchingVideo.current) next?.play().catch(() => {});
   }, []);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -157,17 +148,13 @@ function Experience() {
       if (demo) {
         demo.style.opacity = at.d.toFixed(3);
         demo.style.visibility = at.d < 0.002 ? 'hidden' : 'visible';
-        demo.classList.toggle('demo-live', at.d > 0.6);
       }
       // start and stop only on the way in and out, so a pause by the viewer stays
-      const video = videoRefs.current[activeVideo.current];
-      if (video && !watching && at.d > 0.6) {
+      if (!watching && at.d > 0.6) {
         watching = true;
-        watchingVideo.current = true;
-        if (!reduce) video.play().catch(() => {});
+        if (!reduce) videoRefs.current.forEach((v) => v?.play().catch(() => {}));
       } else if (watching && at.d < 0.2) {
         watching = false;
-        watchingVideo.current = false;
         videoRefs.current.forEach((v) => v?.pause());
       }
       const card = cardRef.current;
@@ -280,7 +267,7 @@ function Experience() {
       <Nav onJump={jump} />
       <Rail active={active} onJump={jump} />
       <CopyBlocks refs={blocks} onDiscover={() => jump(CHAPTERS[1].anchor)} />
-      <Demo ref={demoRef} setVideo={setVideo} onSelect={selectVideo} />
+      <Demo ref={demoRef} setVideo={setVideo} />
       <Platform ref={cardRef} onTop={() => jump(0)} />
       <ScrollCue ref={cueRef} ready={ready} />
       <Gauge ref={gaugeRef} />
