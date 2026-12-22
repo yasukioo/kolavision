@@ -126,7 +126,7 @@ export const CHAPTERS: Chapter[] = [
     eyebrow: '06 — 场景演示',
     line1: '说一句话，',
     line2: '搭一片数字战场。',
-    body: '从自然语言生成战场，到二三维场景无缝转换。',
+    body: '从自然语言生成战场，到二三维可视化与座舱第一视角。',
     // shown by scroll position (fromScroll), not by journey progress
     span: [DEMO.at, DEMO.at],
     fadeIn: null,
@@ -173,6 +173,13 @@ export const DEMO_VIDEOS: DemoVideo[] = [
     body: '二维地图与三维场景在同一坐标下连续切换：K-Rex 是 KolaVision 自研的二三维一体化渲染引擎，统一管理地形、影像与矢量数据的加载与渲染，让视角在二维俯瞰与三维漫游之间连续过渡，不重新建场、不丢失上下文。',
     src: 'demo-unfold.mp4',
     poster: 'demo-unfold-poster.jpg',
+  },
+  {
+    id: 'cockpit',
+    title: '座舱仿真',
+    body: '第一视角座舱飞行：平显、航向与姿态仪表随飞行状态实时联动，舱外是连续的三维地形、城市与天空。',
+    src: 'demo-cockpit.mp4',
+    poster: 'demo-cockpit-poster.jpg',
   },
 ];
 
