@@ -169,7 +169,7 @@ export const DEMO_VIDEOS: DemoVideo[] = [
   },
   {
     id: 'unfold',
-    title: '二三维无缝切换',
+    title: '二三维可视化',
     body: '二维地图与三维场景在同一坐标下连续切换：K-Rex 是 KolaVision 自研的二三维一体化渲染引擎，统一管理地形、影像与矢量数据的加载与渲染，让视角在二维俯瞰与三维漫游之间连续过渡，不重新建场、不丢失上下文。',
     src: 'demo-unfold.mp4',
   },
