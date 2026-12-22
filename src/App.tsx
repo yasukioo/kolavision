@@ -125,7 +125,6 @@ function Experience() {
     let alive = true;
     let raf = 0;
     let shown = -1;
-    let watching = false;
     const demoChapter = CHAPTERS.findIndex((c) => c.id === 'demo');
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
@@ -149,14 +148,8 @@ function Experience() {
         demo.style.opacity = at.d.toFixed(3);
         demo.style.visibility = at.d < 0.002 ? 'hidden' : 'visible';
       }
-      // start and stop only on the way in and out, so a pause by the viewer stays
-      if (!watching && at.d > 0.6) {
-        watching = true;
-        if (!reduce) videoRefs.current.forEach((v) => v?.play().catch(() => {}));
-      } else if (watching && at.d < 0.2) {
-        watching = false;
-        videoRefs.current.forEach((v) => v?.pause());
-      }
+      // the viewer starts a video; leaving the page stops it
+      if (at.d < 0.2) videoRefs.current.forEach((v) => v && !v.paused && v.pause());
       const card = cardRef.current;
       if (card) {
         const {a, y} = blockState(CHAPTERS[CHAPTERS.length - 1], p);

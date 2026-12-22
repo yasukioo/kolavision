@@ -178,7 +178,7 @@ body {
 
 /* recorded demo page: the box is as wide as the screen height allows a 16:9 picture plus its captions */
 .demo-box {
-  width: min(92vw, 1120px, calc((100svh - 230px) * 32 / 9));
+  width: min(92vw, 1120px, calc((100svh - 360px) * 32 / 9));
   min-width: min(92vw, 420px);
   text-align: center;
 }
@@ -192,10 +192,28 @@ body {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 16px;
+  align-items: start;
 }
+.demo-tile-body {
+  font-size: 13px;
+  line-height: 1.7;
+}
+/* stacked on a phone: the pictures shrink so both titles and texts still fit the screen */
 @media (max-width: 640px) {
   .demo-grid {
     grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .demo-grid .demo-tile {
+    max-width: calc((100svh - 440px) * 8 / 9);
+    margin-inline: auto;
+  }
+  .demo-tile-body {
+    font-size: 11.5px;
+    line-height: 1.55;
+  }
+  .demo-box > p {
+    display: none;
   }
 }
 .demo-tile {
@@ -207,18 +225,12 @@ body {
   background: #061420;
   border: 1px solid rgba(220, 240, 250, 0.2);
   box-shadow: 0 30px 80px rgba(0, 10, 20, 0.45);
-  transition: border-color 0.35s, transform 0.35s;
-}
-.demo-tile:hover {
-  border-color: rgba(238, 244, 248, 0.6);
-  transform: translateY(-2px);
 }
 .demo-tile-video {
   display: block;
   width: 100%;
   aspect-ratio: 16 / 9;
   background: #061420;
-  pointer-events: none;
 }
 .demo-tile-expand {
   position: absolute;
@@ -227,26 +239,19 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
   background: rgba(6, 20, 32, 0.55);
   color: var(--color-pearl);
 }
-.demo-tile-title {
-  position: absolute;
-  left: 12px;
-  bottom: 10px;
-  color: var(--color-pearl);
-  text-shadow: var(--halo);
-}
-
 /* lightbox: one tile, enlarged, over a dark backdrop */
 .demo-lightbox {
   background: rgba(3, 16, 28, 0.84);
 }
 .demo-lightbox-box {
-  width: min(92vw, 1120px);
+  width: min(92vw, 1120px, calc((100svh - 220px) * 16 / 9));
+  min-width: min(92vw, 420px);
   text-align: center;
 }
 .demo-lightbox-video {

@@ -79,15 +79,30 @@ export function CopyBlocks({refs, onDiscover}: {refs: React.MutableRefObject<(HT
   );
 }
 
-/** A tiled collection of screen recordings, over the held scene. All tiles play when the page is reached (see App); clicking one opens it full size. */
+/** A tiled collection of screen recordings, over the held scene. Nothing plays or enlarges until the viewer asks. */
 export const Demo = forwardRef<HTMLDivElement, {setVideo: (i: number, el: HTMLVideoElement | null) => void}>(function Demo({setVideo}, ref) {
   const c = CHAPTERS.find((x) => x.id === 'demo')!;
   const [expanded, setExpanded] = useState<number | null>(null);
   const lightboxVideo = useRef<HTMLVideoElement>(null);
 
+  const tiles = useRef<(HTMLVideoElement | null)[]>([]);
+  // where the tile was when it was enlarged, so the big player carries on from there
+  const resume = useRef({time: 0, playing: false});
+
+  const expand = (i: number) => {
+    const v = tiles.current[i];
+    resume.current = {time: v?.currentTime ?? 0, playing: !!v && !v.paused};
+    tiles.current.forEach((t) => t?.pause());
+    setExpanded(i);
+  };
+
   useEffect(() => {
     if (expanded === null) return;
-    lightboxVideo.current?.play().catch(() => {});
+    const big = lightboxVideo.current;
+    if (big) {
+      big.currentTime = resume.current.time;
+      if (resume.current.playing) big.play().catch(() => {});
+    }
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setExpanded(null);
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -104,24 +119,30 @@ export const Demo = forwardRef<HTMLDivElement, {setVideo: (i: number, el: HTMLVi
         <p className="halo mt-3 text-[13px] text-pearl/85">{c.body}</p>
         <div className="demo-grid pointer-events-auto mt-5">
           {DEMO_VIDEOS.map((v, i) => (
-            <button key={v.id} data-hot onClick={() => setExpanded(i)} className="demo-tile cursor-pointer" aria-label={`放大查看：${v.title}`}>
-              <video
-                ref={(el) => setVideo(i, el)}
-                className="demo-tile-video"
-                src={`${import.meta.env.BASE_URL}${v.src}`}
-                poster={v.poster ? `${import.meta.env.BASE_URL}${v.poster}` : undefined}
-                preload="none"
-                muted
-                loop
-                playsInline
-              />
-              <span className="demo-tile-expand" aria-hidden>
-                <svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.3">
-                  <path d="M1 5V1h4M13 5V1H9M1 9v4h4M13 9v4H9" />
-                </svg>
-              </span>
-              <span className="demo-tile-title halo font-mono text-label uppercase">{v.title}</span>
-            </button>
+            <article key={v.id}>
+              <h3 className="display halo mb-2 text-[17px] md:text-[19px]">{v.title}</h3>
+              <div className="demo-tile">
+                <video
+                  ref={(el) => {
+                    tiles.current[i] = el;
+                    setVideo(i, el);
+                  }}
+                  className="demo-tile-video"
+                  src={`${import.meta.env.BASE_URL}${v.src}`}
+                  poster={v.poster ? `${import.meta.env.BASE_URL}${v.poster}` : undefined}
+                  preload="none"
+                  loop
+                  playsInline
+                  controls
+                />
+                <button data-hot onClick={() => expand(i)} className="demo-tile-expand cursor-pointer" aria-label={`放大查看：${v.title}`} title="放大">
+                  <svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden>
+                    <path d="M1 5V1h4M13 5V1H9M1 9v4h4M13 9v4H9" />
+                  </svg>
+                </button>
+              </div>
+              <p className="demo-tile-body halo mt-2.5 text-pearl/85">{v.body}</p>
+            </article>
           ))}
         </div>
       </div>
@@ -130,6 +151,7 @@ export const Demo = forwardRef<HTMLDivElement, {setVideo: (i: number, el: HTMLVi
         createPortal(
           <div role="dialog" aria-modal="true" aria-label={DEMO_VIDEOS[expanded].title} data-lenis-prevent onClick={() => setExpanded(null)} className="demo-lightbox fixed inset-0 z-50 flex touch-none items-center justify-center p-4 md:p-10">
             <div className="demo-lightbox-box" onClick={(e) => e.stopPropagation()}>
+              <h3 className="display halo mb-3 text-[20px]">{DEMO_VIDEOS[expanded].title}</h3>
               <video
                 ref={lightboxVideo}
                 className="demo-lightbox-video"
