@@ -28,7 +28,8 @@ export function Nav({onJump}: {onJump: (to: number | 'demo') => void}) {
       </a>
 
       <nav className="pointer-events-auto hidden items-center gap-10 md:flex" aria-label="章节">
-        {NAV.map((l) => (
+        {/* the chapters are in the side rail; up here only the way home and the demos */}
+        {[{label: '首页', p: 0}, ...NAV.filter((l) => l.p === 'demo')].map((l) => (
           <button key={l.label} data-hot onClick={() => onJump(l.p)} className="ulink halo cursor-pointer font-mono text-label uppercase text-pearl/90">
             {l.label}
           </button>
@@ -38,13 +39,6 @@ export function Nav({onJump}: {onJump: (to: number | 'demo') => void}) {
             关于作者
           </button>
         )}
-        <span className="h-3 w-px bg-pearl/30" />
-        <button data-hot onClick={() => onJump(1)} className="halo flex cursor-pointer items-center gap-2 font-mono text-label uppercase text-pearl">
-          平台
-          <svg width="10" height="10" viewBox="0 0 11 11" aria-hidden>
-            <path d="M1 10L10 1M3 1h7v7" fill="none" stroke="currentColor" strokeWidth="1.1" />
-          </svg>
-        </button>
       </nav>
 
       <button className="pointer-events-auto halo cursor-pointer font-mono text-label uppercase md:hidden" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
@@ -54,7 +48,7 @@ export function Nav({onJump}: {onJump: (to: number | 'demo') => void}) {
         <>
         <div className="pointer-events-auto fixed inset-0 -z-10 bg-[#03101c]/80 md:hidden" onClick={() => setOpen(false)} aria-hidden />
         <div className="pointer-events-auto fixed inset-x-5 top-20 flex flex-col gap-4 md:hidden">
-          {[{label: '云端', p: 0}, ...NAV, {label: '平台', p: 1} as const].map((l) => (
+          {[{label: '首页', p: 0}, ...NAV, {label: '平台', p: 1} as const].map((l) => (
             <button
               key={l.label}
               onClick={() => {
