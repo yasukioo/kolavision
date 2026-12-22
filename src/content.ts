@@ -122,11 +122,11 @@ export const CHAPTERS: Chapter[] = [
   {
     id: 'demo',
     num: '06',
-    rail: '实机',
-    eyebrow: '06 — 实机演示',
+    rail: '场景演示',
+    eyebrow: '06 — 场景演示',
     line1: '说一句话，',
     line2: '搭一片数字战场。',
-    body: 'KolaView 实机录屏：用自然语言生成地形、设置海空环境、部署兵力，并在二三维中推演。',
+    body: '用自然语言生成地形、设置海空环境、部署兵力，并在二三维中推演。',
     // shown by scroll position (fromScroll), not by journey progress
     span: [DEMO.at, DEMO.at],
     fadeIn: null,
@@ -189,7 +189,7 @@ export const NAV: {label: string; p: number | 'demo'}[] = [
   {label: '大地', p: 0.375},
   {label: '海面', p: 0.585},
   {label: '水下', p: 0.8},
-  {label: '实机', p: 'demo'},
+  {label: '场景演示', p: 'demo'},
 ];
 
 export function chapterAt(p: number) {
