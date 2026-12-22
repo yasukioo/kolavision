@@ -221,7 +221,7 @@ export const ARCH = {
   ],
 };
 
-/** the menu entry 关于作者 asks the contact dialog (ui/Copy) to open */
+/** the menu entry 联系我们 asks the contact dialog (ui/Copy) to open */
 export const CONTACT_EVENT = 'kola-contact';
 
 export const NAV: {label: string; p: number | 'demo'}[] = [

@@ -36,7 +36,7 @@ export function Nav({onJump}: {onJump: (to: number | 'demo') => void}) {
         ))}
         {LINKS.contactQr && (
           <button data-hot onClick={openContact} className="ulink halo cursor-pointer font-mono text-label uppercase text-pearl/90">
-            关于作者
+            联系我们
           </button>
         )}
       </nav>
@@ -68,7 +68,7 @@ export function Nav({onJump}: {onJump: (to: number | 'demo') => void}) {
               }}
               className="display halo cursor-pointer text-left text-[27px]"
             >
-              关于作者
+              联系我们
             </button>
           )}
         </div>
