@@ -126,7 +126,7 @@ export const CHAPTERS: Chapter[] = [
     eyebrow: '06 — 场景演示',
     line1: '说一句话，',
     line2: '搭一片数字战场。',
-    body: '用自然语言生成地形、设置海空环境、部署兵力，并在二三维中推演。',
+    body: '从自然语言生成战场，到二三维场景无缝转换。',
     // shown by scroll position (fromScroll), not by journey progress
     span: [DEMO.at, DEMO.at],
     fadeIn: null,
@@ -147,6 +147,31 @@ export const CHAPTERS: Chapter[] = [
     fadeOut: null,
     anchor: 1,
     place: 'mid',
+  },
+];
+
+export interface DemoVideo {
+  id: string;
+  title: string;
+  body: string;
+  src: string;
+  poster?: string;
+}
+
+/** the recorded-demo page's video collection: one 录屏 per capability, picked by tab */
+export const DEMO_VIDEOS: DemoVideo[] = [
+  {
+    id: 'scenario',
+    title: '场景生成',
+    body: '用自然语言生成地形、设置海空环境、部署兵力，并在二三维中推演。',
+    src: 'demo.mp4',
+    poster: 'demo-poster.jpg',
+  },
+  {
+    id: 'unfold',
+    title: '二三维转换',
+    body: '二维地图与三维场景在同一坐标下连续切换：K-Rex 是 KolaVision 自研的二三维一体化渲染引擎，统一管理地形、影像与矢量数据的加载与渲染，让视角在二维俯瞰与三维漫游之间连续过渡，不重新建场、不丢失上下文。',
+    src: 'demo-unfold.mp4',
   },
 ];
 

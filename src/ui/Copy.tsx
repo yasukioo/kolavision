@@ -1,6 +1,6 @@
 import {forwardRef, useEffect, useLayoutEffect, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
-import {ARCH, CHAPTERS, CONTACT_EVENT, LAYERS, LINKS, PLATFORM, type Chapter} from '../content';
+import {ARCH, CHAPTERS, CONTACT_EVENT, DEMO_VIDEOS, LAYERS, LINKS, PLATFORM, type Chapter} from '../content';
 
 // One fixed copy block per chapter. Opacity / transform / blur are written every frame from scroll
 // progress (see App), so React renders these once.
@@ -79,9 +79,13 @@ export function CopyBlocks({refs, onDiscover}: {refs: React.MutableRefObject<(HT
   );
 }
 
-/** A screen recording of the product, over the held scene. Plays when its page is reached (see App). */
-export const Demo = forwardRef<HTMLDivElement, {video: React.RefObject<HTMLVideoElement | null>}>(function Demo({video}, ref) {
+/** A collection of screen recordings of the product, over the held scene. The active one plays when its page is reached (see App). */
+export const Demo = forwardRef<HTMLDivElement, {setVideo: (i: number, el: HTMLVideoElement | null) => void; onSelect: (i: number) => void}>(function Demo(
+  {setVideo, onSelect},
+  ref,
+) {
   const c = CHAPTERS.find((x) => x.id === 'demo')!;
+  const [active, setActive] = useState(0);
   return (
     <section ref={ref} aria-label={c.eyebrow} className="demo pointer-events-none fixed inset-0 z-10 flex flex-col items-center justify-center px-4" style={{opacity: 0, visibility: 'hidden'}}>
       <div className="demo-box">
@@ -90,18 +94,42 @@ export const Demo = forwardRef<HTMLDivElement, {video: React.RefObject<HTMLVideo
           {c.line1}
           <em>{c.line2}</em>
         </h2>
-        <video
-          ref={video}
-          className="demo-video mt-4"
-          src={`${import.meta.env.BASE_URL}demo.mp4`}
-          poster={`${import.meta.env.BASE_URL}demo-poster.jpg`}
-          preload="none"
-          muted
-          loop
-          playsInline
-          controls
-        />
         <p className="halo mt-3 text-[13px] text-pearl/85">{c.body}</p>
+        <div className="demo-tabs pointer-events-auto mt-4 flex items-center justify-center gap-2" role="tablist">
+          {DEMO_VIDEOS.map((v, i) => (
+            <button
+              key={v.id}
+              role="tab"
+              aria-selected={active === i}
+              data-hot
+              onClick={() => {
+                setActive(i);
+                onSelect(i);
+              }}
+              className={`demo-tab halo cursor-pointer font-mono text-label uppercase ${active === i ? 'demo-tab-on' : ''}`}
+            >
+              {v.title}
+            </button>
+          ))}
+        </div>
+        <div className="demo-video-frame mt-4">
+          {DEMO_VIDEOS.map((v, i) => (
+            <video
+              key={v.id}
+              ref={(el) => setVideo(i, el)}
+              className="demo-video"
+              style={{display: active === i ? 'block' : 'none'}}
+              src={`${import.meta.env.BASE_URL}${v.src}`}
+              poster={v.poster ? `${import.meta.env.BASE_URL}${v.poster}` : undefined}
+              preload="none"
+              muted
+              loop
+              playsInline
+              controls
+            />
+          ))}
+        </div>
+        <p className="halo mt-3 text-[13px] text-pearl/85">{DEMO_VIDEOS[active].body}</p>
       </div>
     </section>
   );

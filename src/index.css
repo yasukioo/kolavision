@@ -67,6 +67,23 @@ body {
   opacity: 1;
 }
 
+.loading-overlay {
+  transition: opacity 0.6s ease-out, visibility 0.6s ease-out;
+}
+.loading-ring {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid rgba(238, 244, 248, 0.25);
+  border-top-color: rgba(238, 244, 248, 0.9);
+  animation: loading-spin 0.9s linear infinite;
+}
+@keyframes loading-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .halo {
   text-shadow: var(--halo);
 }
@@ -168,6 +185,27 @@ body {
 .demo-box > div:first-child {
   justify-content: center;
   margin-bottom: 10px;
+}
+.demo-tab {
+  border: 1px solid rgba(238, 244, 248, 0.32);
+  border-radius: 999px;
+  padding: 7px 16px;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: rgba(238, 244, 248, 0.75);
+  background: transparent;
+  transition: background-color 0.35s, border-color 0.35s, color 0.35s;
+}
+.demo-tab:hover {
+  border-color: rgba(238, 244, 248, 0.75);
+}
+.demo-tab-on {
+  background: var(--color-pearl);
+  border-color: var(--color-pearl);
+  color: var(--color-ink);
+}
+.demo-video-frame {
+  position: relative;
 }
 .demo-video {
   display: block;

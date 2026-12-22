@@ -84,6 +84,20 @@ export function Nav({onJump}: {onJump: (to: number | 'demo') => void}) {
   );
 }
 
+/** centered loading effect over the sky colour, while the scene (and its jet) is still being built */
+export function Loading({ready}: {ready: boolean}) {
+  return (
+    <div
+      className="loading-overlay pointer-events-none fixed inset-0 z-40 flex flex-col items-center justify-center gap-5"
+      style={{opacity: ready ? 0 : 1, visibility: ready ? 'hidden' : 'visible'}}
+      aria-hidden={ready}
+    >
+      <span className="loading-ring" />
+      <span className="halo font-mono text-label uppercase text-pearl/85">场景生成中</span>
+    </div>
+  );
+}
+
 export function Rail({active, onJump}: {active: number; onJump: (to: number | 'demo') => void}) {
   return (
     <aside className={`pointer-events-none fixed right-[2.6vw] top-1/2 z-20 hidden -translate-y-1/2 transition-opacity duration-700 md:block ${active === CHAPTERS.length - 1 ? 'opacity-0' : 'opacity-100'}`} aria-label="章节">

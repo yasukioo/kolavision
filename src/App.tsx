@@ -2,7 +2,7 @@ import Lenis from 'lenis';
 import {Component, useCallback, useEffect, useRef, useState, type ReactNode} from 'react';
 import {BRAND, CHAPTERS, SCROLL_VH, blockState, chapterAt, fromScroll, toScroll} from './content';
 import {Engine} from './engine/Engine';
-import {Counter, Gauge, Nav, Rail, ScrollCue} from './ui/Chrome';
+import {Counter, Gauge, Loading, Nav, Rail, ScrollCue} from './ui/Chrome';
 import {CopyBlocks, Demo, Platform} from './ui/Copy';
 
 class Boundary extends Component<{children: ReactNode}, {failed: boolean}> {
@@ -46,7 +46,19 @@ function Experience() {
   const cardRef = useRef<HTMLDivElement>(null);
   const lenisRef = useRef<Lenis | null>(null);
   const demoRef = useRef<HTMLDivElement>(null);
-  const videoRef = useRef<HTMLVideoElement>(null);
+  const videoRefs = useRef<(HTMLVideoElement | null)[]>([]);
+  const activeVideo = useRef(0);
+  const watchingVideo = useRef(false);
+  const setVideo = useCallback((i: number, el: HTMLVideoElement | null) => {
+    videoRefs.current[i] = el;
+  }, []);
+  const selectVideo = useCallback((i: number) => {
+    const prev = videoRefs.current[activeVideo.current];
+    const next = videoRefs.current[i];
+    if (prev && prev !== next) prev.pause();
+    activeVideo.current = i;
+    if (watchingVideo.current) next?.play().catch(() => {});
+  }, []);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const [active, setActive] = useState(0);
@@ -148,13 +160,15 @@ function Experience() {
         demo.classList.toggle('demo-live', at.d > 0.6);
       }
       // start and stop only on the way in and out, so a pause by the viewer stays
-      const video = videoRef.current;
+      const video = videoRefs.current[activeVideo.current];
       if (video && !watching && at.d > 0.6) {
         watching = true;
+        watchingVideo.current = true;
         if (!reduce) video.play().catch(() => {});
-      } else if (video && watching && at.d < 0.2) {
+      } else if (watching && at.d < 0.2) {
         watching = false;
-        video.pause();
+        watchingVideo.current = false;
+        videoRefs.current.forEach((v) => v?.pause());
       }
       const card = cardRef.current;
       if (card) {
@@ -227,11 +241,13 @@ function Experience() {
     document.addEventListener('fullscreenchange', onFullscreen);
     document.addEventListener('webkitfullscreenchange', onFullscreen);
     // iPhone Safari and the Android in-app browsers report the video's full screen on the video itself
-    const player = videoRef.current;
+    const players = videoRefs.current.filter((v): v is HTMLVideoElement => v !== null);
     const enterEvents = ['webkitbeginfullscreen', 'x5videoenterfullscreen'];
     const leaveEvents = ['webkitendfullscreen', 'x5videoexitfullscreen'];
-    enterEvents.forEach((n) => player?.addEventListener(n, enterFull));
-    leaveEvents.forEach((n) => player?.addEventListener(n, leaveFull));
+    players.forEach((player) => {
+      enterEvents.forEach((n) => player.addEventListener(n, enterFull));
+      leaveEvents.forEach((n) => player.addEventListener(n, leaveFull));
+    });
     window.addEventListener('pointermove', onMove);
     return () => {
       alive = false;
@@ -239,8 +255,10 @@ function Experience() {
       window.removeEventListener('resize', onResize);
       document.removeEventListener('fullscreenchange', onFullscreen);
       document.removeEventListener('webkitfullscreenchange', onFullscreen);
-      enterEvents.forEach((n) => player?.removeEventListener(n, enterFull));
-      leaveEvents.forEach((n) => player?.removeEventListener(n, leaveFull));
+      players.forEach((player) => {
+        enterEvents.forEach((n) => player.removeEventListener(n, enterFull));
+        leaveEvents.forEach((n) => player.removeEventListener(n, leaveFull));
+      });
       clearTimeout(release);
       document.documentElement.classList.remove('watching-full');
       window.removeEventListener('pointermove', onMove);
@@ -255,13 +273,14 @@ function Experience() {
   return (
     <>
       <div ref={hostRef} className="stage" />
+      <Loading ready={ready} />
       <main className="relative z-0" style={{height: `${SCROLL_VH}vh`}}>
         <h1 className="sr-only">{BRAND} 智能仿真平台</h1>
       </main>
       <Nav onJump={jump} />
       <Rail active={active} onJump={jump} />
       <CopyBlocks refs={blocks} onDiscover={() => jump(CHAPTERS[1].anchor)} />
-      <Demo ref={demoRef} video={videoRef} />
+      <Demo ref={demoRef} setVideo={setVideo} onSelect={selectVideo} />
       <Platform ref={cardRef} onTop={() => jump(0)} />
       <ScrollCue ref={cueRef} ready={ready} />
       <Gauge ref={gaugeRef} />
