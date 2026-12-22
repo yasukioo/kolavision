@@ -126,7 +126,7 @@ export const CHAPTERS: Chapter[] = [
     eyebrow: '06 — 场景演示',
     line1: '说一句话，',
     line2: '搭一片数字战场。',
-    body: '场景生成、二三维可视化、座舱仿真与环境仿真。',
+    body: '场景生成、二三维可视化、座舱仿真、环境仿真与场景构建。',
     // shown by scroll position (fromScroll), not by journey progress
     span: [DEMO.at, DEMO.at],
     fadeIn: null,
@@ -187,6 +187,13 @@ export const DEMO_VIDEOS: DemoVideo[] = [
     body: '同一片海域在晴、阴、雨与昼夜之间切换，云层、光照和海面随之变化，视角可从空中延续到水下。',
     src: 'demo-environment.mp4',
     poster: 'demo-environment-poster.jpg',
+  },
+  {
+    id: 'citybuild',
+    title: '场景构建',
+    body: '基于本地数据进行场景构建：从全球底图飞到厦门，叠加本地高清影像与地形高程，生成道路、建筑、植被和跨海高架桥。',
+    src: 'demo-citybuild.mp4',
+    poster: 'demo-citybuild-poster.jpg',
   },
 ];
 

@@ -178,7 +178,8 @@ body {
 
 /* recorded demo page: the box is as wide as the screen height allows a 16:9 picture plus its captions */
 .demo-box {
-  width: min(90vw, 1360px);
+  /* leaves room on both sides for the chapter rail */
+  width: min(calc(100vw - 280px), 1600px);
   text-align: center;
 }
 .demo-box > div:first-child {
@@ -186,12 +187,16 @@ body {
   margin-bottom: 10px;
 }
 
-/* every tile stays on screen: four in a row, two by two on narrow screens */
+/* every tile stays on screen: five in a row; two, two and a centred one on narrow screens */
 .demo-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
   gap: 14px;
-  align-items: start;
+}
+.demo-grid > article {
+  width: calc((100% - 4 * 14px) / 5);
 }
 .demo-tile-body {
   font-size: 12.5px;
@@ -202,8 +207,10 @@ body {
     width: 94vw;
   }
   .demo-grid {
-    grid-template-columns: repeat(2, 1fr);
     gap: 10px;
+  }
+  .demo-grid > article {
+    width: calc((100% - 10px) / 2);
   }
   .demo-tile-body {
     font-size: 11px;
@@ -219,6 +226,18 @@ body {
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     overflow: hidden;
+  }
+}
+/* short phones: three rows of tiles have to clear the header */
+@media (max-width: 899px) and (max-height: 700px) {
+  .demo-box > div:first-child {
+    display: none;
+  }
+  .demo {
+    padding-top: 52px;
+  }
+  .demo-tile-body {
+    -webkit-line-clamp: 1;
   }
 }
 .demo-tile {
