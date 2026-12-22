@@ -126,7 +126,7 @@ export const CHAPTERS: Chapter[] = [
     eyebrow: '06 — 场景演示',
     line1: '说一句话，',
     line2: '搭一片数字战场。',
-    body: '从自然语言生成战场，到二三维可视化与座舱第一视角。',
+    body: '场景生成、二三维可视化、座舱仿真与环境仿真。',
     // shown by scroll position (fromScroll), not by journey progress
     span: [DEMO.at, DEMO.at],
     fadeIn: null,
@@ -180,6 +180,13 @@ export const DEMO_VIDEOS: DemoVideo[] = [
     body: '第一视角座舱飞行：平显、航向与姿态仪表随飞行状态实时联动，舱外是连续的三维地形、城市与天空。',
     src: 'demo-cockpit.mp4',
     poster: 'demo-cockpit-poster.jpg',
+  },
+  {
+    id: 'environment',
+    title: '环境仿真',
+    body: '同一片海域在晴、阴、雨与昼夜之间切换，云层、光照和海面随之变化，视角可从空中延续到水下。',
+    src: 'demo-environment.mp4',
+    poster: 'demo-environment-poster.jpg',
   },
 ];
 
