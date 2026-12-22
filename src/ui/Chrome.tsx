@@ -160,7 +160,9 @@ export function Loader({progress, ready}: {progress: number; ready: boolean}) {
       aria-hidden={ready}
     >
       <Mark size={76} />
-      <span className="mt-5 font-sans text-[24px] font-[560] tracking-[0.08em]">{BRAND}</span>
+      <span className="mt-5 px-4 text-center font-sans text-[20px] font-[560] tracking-[0.08em] md:text-[24px]">
+        KOLAVISION <span className="text-pearl/55">·</span> 智能仿真平台
+      </span>
       <span className="mt-9 h-px w-44 overflow-hidden bg-pearl/15">
         <span className="block h-full bg-pearl/80 transition-[width] duration-500" style={{width: `${Math.round(progress * 100)}%`}} />
       </span>
