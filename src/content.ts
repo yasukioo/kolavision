@@ -1,7 +1,7 @@
 // All copy + chapter windows. Progress p runs 0 → 1 across the whole (pinned) scroll.
 
-export const BRAND = 'KolaVision';
-export const PLATFORM = 'KolaVision';
+export const BRAND = 'KOLAVISION';
+export const PLATFORM = 'KOLAVISION';
 /** scroll length of the 3D journey, in vh */
 const JOURNEY_VH = 1100;
 /** the recorded demo gets its own stretch of scroll: the journey holds still at `at` for `hold` vh */
