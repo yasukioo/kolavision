@@ -123,13 +123,13 @@ export const Counter = forwardRef<HTMLDivElement, {active: number}>(function Cou
   );
 });
 
-export const ScrollCue = forwardRef<HTMLDivElement>(function ScrollCue(_, ref) {
+export const ScrollCue = forwardRef<HTMLDivElement, {ready: boolean}>(function ScrollCue({ready}, ref) {
   return (
     <div ref={ref} className="pointer-events-none fixed bottom-6 left-5 z-20 flex items-center gap-4 md:bottom-9 md:left-[4.2vw]">
       <span className="relative block h-10 w-px overflow-hidden bg-pearl/25">
         <span className="cue-line absolute inset-0 bg-pearl" />
       </span>
-      <span className="halo font-mono text-label uppercase text-pearl/85">向下滚动 · 开始下降</span>
+      <span className="halo font-mono text-label uppercase text-pearl/85">{ready ? '向下滚动 · 开始下降' : '场景生成中 · 请稍候'}</span>
     </div>
   );
 });
@@ -152,21 +152,3 @@ export const Gauge = forwardRef<HTMLDivElement>(function Gauge(_, ref) {
     </div>
   );
 });
-
-export function Loader({progress, ready}: {progress: number; ready: boolean}) {
-  return (
-    <div
-      className={`fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#06182c] text-pearl transition-opacity duration-[1200ms] ease-out ${ready ? 'pointer-events-none opacity-0' : 'opacity-100'}`}
-      aria-hidden={ready}
-    >
-      <Mark size={76} />
-      <span className="mt-5 px-4 text-center font-sans text-[20px] font-[560] tracking-[0.08em] md:text-[24px]">
-        KOLAVISION <span className="text-pearl/55">·</span> 智能仿真平台
-      </span>
-      <span className="mt-9 h-px w-44 overflow-hidden bg-pearl/15">
-        <span className="block h-full bg-pearl/80 transition-[width] duration-500" style={{width: `${Math.round(progress * 100)}%`}} />
-      </span>
-      <span className="mt-4 font-mono text-label uppercase text-pearl/55">正在生成地形与海洋</span>
-    </div>
-  );
-}

@@ -102,8 +102,9 @@ export class Engine {
     onProgress(0.1);
     await tick();
 
-    this.terrain = new Terrain();
-    this.city = new City(this.terrain);
+    // made in slices, so the page (text, scrolling, menu) keeps working meanwhile
+    this.terrain = await new Terrain().build();
+    this.city = await new City(this.terrain).build();
     this.scene.add(this.terrain.mesh, this.city.group, this.terrain.rocks);
     onProgress(0.45);
     await tick();

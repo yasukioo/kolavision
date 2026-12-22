@@ -12,6 +12,21 @@ export const damp = (cur: number, to: number, k: number, dt: number) => lerp(cur
 export const smoothstep = (a: number, b: number, x: number) => smooth(clamp01((x - a) / (b - a)));
 export const DEG = Math.PI / 180;
 
+/**
+ * Time slicing for the long generators (terrain, town): call `await pace()` inside their loops. It returns at once
+ * until ~8 ms have passed since the last break, then lets the page run (scrolling, paint, input) before going on.
+ */
+let lastBreak = 0;
+export async function pace(budget = 8) {
+  if (performance.now() - lastBreak < budget) return;
+  await new Promise<void>((done) => {
+    const ch = new MessageChannel();
+    ch.port1.onmessage = () => done();
+    ch.port2.postMessage(0);
+  });
+  lastBreak = performance.now();
+}
+
 export function rng(seed: number) {
   let a = seed >>> 0;
   return () => {

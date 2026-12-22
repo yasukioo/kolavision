@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {patchStandard} from './materials';
 import {coastZ, fbm, height, perlin} from './noise';
-import {rng, smoothstep} from './util';
+import {pace, rng, smoothstep} from './util';
 
 export const TERRAIN = {minX: -9000, maxX: 9000, minZ: -14000, maxZ: 6000};
 /** the water reads its depth from this window around the coast and up the river */
@@ -35,9 +35,10 @@ const COL = {
 };
 
 export class Terrain {
-  readonly mesh: THREE.Mesh;
-  readonly depthTex: THREE.DataTexture;
-  readonly rocks: THREE.InstancedMesh;
+  // filled in by build()
+  mesh!: THREE.Mesh;
+  depthTex!: THREE.DataTexture;
+  rocks!: THREE.InstancedMesh;
 
   private xs: number[] = [];
   private zs: number[] = [];
@@ -67,7 +68,7 @@ export class Terrain {
     return u + v <= 1 ? a + u * (d - a) + v * (b - a) : c + (1 - u) * (b - c) + (1 - v) * (d - c);
   }
 
-  constructor() {
+  async build() {
     const {minX, maxX, minZ, maxZ} = TERRAIN;
     const xs = (this.xs = axis(minX, maxX, -1700, 1700, 20));
     const zs = (this.zs = axis(minZ, maxZ, -2400, 350, 20));
@@ -77,6 +78,7 @@ export class Terrain {
     this.ys = new Float32Array(pos.count);
     const cell = new Float32Array(pos.count * 2); // grid indices: the shader draws the triangle edges from them
     for (let j = 0; j < zs.length; j++) {
+      await pace();
       for (let i = 0; i < xs.length; i++) {
         const k = j * xs.length + i;
         const y = height(xs[i], zs[j]);
@@ -92,6 +94,7 @@ export class Terrain {
     const colors = new Float32Array(pos.count * 3);
     const c = new THREE.Color();
     for (let i = 0; i < pos.count; i++) {
+      if ((i & 1023) === 0) await pace();
       const x = pos.getX(i);
       const z = pos.getZ(i);
       const y = pos.getY(i);
@@ -130,6 +133,7 @@ export class Terrain {
     const H = 1024;
     const data = new Uint8Array(W * H);
     for (let j = 0; j < H; j++) {
+      await pace();
       for (let i = 0; i < W; i++) {
         const x = DEPTH_REGION.x + ((i + 0.5) / W) * DEPTH_REGION.z;
         const z = DEPTH_REGION.y + ((j + 0.5) / H) * DEPTH_REGION.w;
@@ -144,6 +148,7 @@ export class Terrain {
     this.depthTex.needsUpdate = true;
 
     this.rocks = buildRocks();
+    return this;
   }
 }
 

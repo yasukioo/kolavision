@@ -4,7 +4,7 @@ import {broadleaf, conifer, foliageMaterial, shrub} from './foliage';
 import {MU, patchStandard, WIRE_CLEAR_SPAN, WIRE_SIDE} from './materials';
 import {coastZ, fbm, perlin, riverX} from './noise';
 import type {Terrain} from './terrain';
-import {rng, smoothstep} from './util';
+import {pace, rng, smoothstep} from './util';
 
 // The coastal town: a downtown of towers, suburbs of pitched-roof houses, streets with traffic, bridges over the
 // river, and trees everywhere in between. All geometry is generated here.
@@ -37,12 +37,16 @@ export class City {
   private one = new THREE.Vector3(1, 1, 1);
   private zAxis = new THREE.Vector3(0, 0, 1);
 
-  constructor(private t: Terrain) {
+  constructor(private t: Terrain) {}
+
+  /** the town is built in slices (see pace), so the page stays alive while it is made */
+  async build() {
     const r = rng(7);
     const roads = this.layRoads();
-    this.buildBlocks(r);
-    this.plant(r);
+    await this.buildBlocks(r);
+    await this.plant(r);
     this.traffic(r, roads);
+    return this;
   }
 
   /** for slow machines: no shrubs, and only part of every stand of trees */
@@ -53,7 +57,7 @@ export class City {
 
   // ------------------------------------------------------------------------------------------- buildings
 
-  private buildBlocks(r: () => number) {
+  private async buildBlocks(r: () => number) {
     const box = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
     const gable = gableRoof();
     const glass: Place[] = [];
@@ -67,6 +71,7 @@ export class City {
     const pick = <T>(a: T[]) => a[Math.floor(r() * a.length)];
 
     for (let i = -27; i <= 27; i++) {
+      await pace();
       for (let j = 0; j < 30; j++) {
         if (isStreetI(i) || isStreetJ(j)) continue;
         const [x, z] = toWorld(i * PLOT, -160 - j * PLOT);
@@ -225,7 +230,7 @@ export class City {
 
   // ------------------------------------------------------------------------------------------- planting
 
-  private plant(r: () => number) {
+  private async plant(r: () => number) {
     const broad: Place[] = [];
     const pine: Place[] = [];
     const bush: Place[] = [];
@@ -239,6 +244,7 @@ export class City {
     };
     // town: trees in the gardens between houses and along the streets
     for (let n = 0; n < 30000 && broad.length < 4200; n++) {
+      if ((n & 255) === 0) await pace();
       const gx = (r() * 2 - 1) * 27 * PLOT;
       const gz = -130 - r() * 30 * PLOT;
       const i = Math.round(gx / PLOT);
@@ -258,6 +264,7 @@ export class City {
     }
     // forests on the hills around the town and up the valley
     for (let n = 0; n < 130000 && pine.length + broad.length < 11000; n++) {
+      if ((n & 255) === 0) await pace();
       const x = (r() * 2 - 1) * 2600;
       const z = 250 - r() * 5200;
       const inTown = Math.abs(x) < 1280 && z > -1600;
@@ -271,6 +278,7 @@ export class City {
     }
     // shrubs
     for (let n = 0; n < 20000 && bush.length < 2200; n++) {
+      if ((n & 255) === 0) await pace();
       const x = (r() * 2 - 1) * 1700;
       const z = 120 - r() * 2600;
       if (coastZ(x) - z < 70 || fbm(x * 0.012, z * 0.012, 2) < 0) continue;

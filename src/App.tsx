@@ -2,7 +2,7 @@ import Lenis from 'lenis';
 import {Component, useCallback, useEffect, useRef, useState, type ReactNode} from 'react';
 import {BRAND, CHAPTERS, SCROLL_VH, blockState, chapterAt, fromScroll, toScroll} from './content';
 import {Engine} from './engine/Engine';
-import {Counter, Gauge, Loader, Nav, Rail, ScrollCue} from './ui/Chrome';
+import {Counter, Gauge, Nav, Rail, ScrollCue} from './ui/Chrome';
 import {CopyBlocks, Demo, Platform} from './ui/Copy';
 
 class Boundary extends Component<{children: ReactNode}, {failed: boolean}> {
@@ -47,7 +47,6 @@ function Experience() {
   const lenisRef = useRef<Lenis | null>(null);
   const demoRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const [loadP, setLoadP] = useState(0);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const [active, setActive] = useState(0);
@@ -65,6 +64,8 @@ function Experience() {
     const canvas = document.createElement('canvas');
     canvas.setAttribute('role', 'img');
     canvas.setAttribute('aria-label', `${BRAND}：从云端、大地、海面到水下潜艇的连续三维场景`);
+    // the page shows at once; the scene fades in over the sky colour when it is built
+    canvas.className = 'scene-canvas';
     host.appendChild(canvas);
     let engine: Engine;
     try {
@@ -78,6 +79,9 @@ function Experience() {
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const lenis = reduce ? null : new Lenis({lerp: 0.075, smoothWheel: true, wheelMultiplier: 0.8});
     lenisRef.current = lenis;
+    // the page cannot be scrolled until the scene is there to follow it
+    lenis?.stop();
+    document.documentElement.style.overflow = 'hidden';
     const maxScroll = () => Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
     const progress = () => (lenis ? lenis.scroll : window.scrollY) / maxScroll();
 
@@ -185,10 +189,13 @@ function Experience() {
     raf = requestAnimationFrame(loop);
 
     engine
-      .init(setLoadP)
+      .init(() => {})
       .then(() => {
         if (!alive) return;
         setReady(true);
+        canvas.classList.add('on');
+        document.documentElement.style.overflow = '';
+        lenis?.start();
         // ?p=0.6 opens at a point of the journey (for sharing or checking a chapter)
         const start = new URLSearchParams(location.search).get('p');
         if (start) {
@@ -238,6 +245,7 @@ function Experience() {
       document.documentElement.classList.remove('watching-full');
       window.removeEventListener('pointermove', onMove);
       lenis?.destroy();
+      document.documentElement.style.overflow = '';
       lenisRef.current = null;
       engine.dispose();
       canvas.remove();
@@ -255,11 +263,10 @@ function Experience() {
       <CopyBlocks refs={blocks} onDiscover={() => jump(CHAPTERS[1].anchor)} />
       <Demo ref={demoRef} video={videoRef} />
       <Platform ref={cardRef} onTop={() => jump(0)} />
-      <ScrollCue ref={cueRef} />
+      <ScrollCue ref={cueRef} ready={ready} />
       <Gauge ref={gaugeRef} />
       <Counter ref={barRef} active={active} />
       {failed && <Fallback />}
-      <Loader progress={loadP} ready={ready} />
     </>
   );
 }

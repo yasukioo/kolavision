@@ -50,10 +50,21 @@ body {
   height: 100lvh;
   touch-action: pan-y;
 }
+.stage {
+  /* what the first screen looks like before the scene is built: the colours of the sky above the clouds */
+  background: linear-gradient(165deg, #3f5169 0%, #7f95b2 55%, #b9c8da 100%);
+}
 .stage canvas {
   display: block;
   width: 100%;
   height: 100%;
+}
+.scene-canvas {
+  opacity: 0;
+  transition: opacity 1.4s ease-out;
+}
+.scene-canvas.on {
+  opacity: 1;
 }
 
 .halo {
