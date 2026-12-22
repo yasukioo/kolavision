@@ -1,11 +1,13 @@
 import {forwardRef, useState} from 'react';
 import icon from '../assets/kola-app-icon.svg';
-import {BRAND, CHAPTERS, NAV} from '../content';
+import {BRAND, CHAPTERS, CONTACT_EVENT, LINKS, NAV} from '../content';
 
 /** The company icon (design/logo/v4/kola-app-icon.svg, unmodified). */
 export function Mark({size = 20, className = ''}: {size?: number; className?: string}) {
   return <img src={icon} width={size} height={size} className={className} alt="" aria-hidden />;
 }
+
+const openContact = () => window.dispatchEvent(new Event(CONTACT_EVENT));
 
 export function Nav({onJump}: {onJump: (to: number | 'demo') => void}) {
   const [open, setOpen] = useState(false);
@@ -31,6 +33,11 @@ export function Nav({onJump}: {onJump: (to: number | 'demo') => void}) {
             {l.label}
           </button>
         ))}
+        {LINKS.contactQr && (
+          <button data-hot onClick={openContact} className="ulink halo cursor-pointer font-mono text-label uppercase text-pearl/90">
+            关于作者
+          </button>
+        )}
         <span className="h-3 w-px bg-pearl/30" />
         <button data-hot onClick={() => onJump(1)} className="halo flex cursor-pointer items-center gap-2 font-mono text-label uppercase text-pearl">
           平台
@@ -44,7 +51,9 @@ export function Nav({onJump}: {onJump: (to: number | 'demo') => void}) {
         {open ? '关闭' : '目录'}
       </button>
       {open && (
-        <div className="pointer-events-auto fixed inset-x-5 top-16 flex flex-col gap-5 md:hidden">
+        <>
+        <div className="pointer-events-auto fixed inset-0 -z-10 bg-[#03101c]/80 md:hidden" onClick={() => setOpen(false)} aria-hidden />
+        <div className="pointer-events-auto fixed inset-x-5 top-20 flex flex-col gap-4 md:hidden">
           {[{label: '云端', p: 0}, ...NAV, {label: '平台', p: 1} as const].map((l) => (
             <button
               key={l.label}
@@ -52,12 +61,24 @@ export function Nav({onJump}: {onJump: (to: number | 'demo') => void}) {
                 setOpen(false);
                 onJump(l.p);
               }}
-              className="display halo cursor-pointer text-left text-[30px]"
+              className="display halo cursor-pointer text-left text-[27px]"
             >
               {l.label}
             </button>
           ))}
+          {LINKS.contactQr && (
+            <button
+              onClick={() => {
+                setOpen(false);
+                openContact();
+              }}
+              className="display halo cursor-pointer text-left text-[27px]"
+            >
+              关于作者
+            </button>
+          )}
         </div>
+        </>
       )}
     </header>
   );

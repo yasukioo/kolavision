@@ -1,6 +1,6 @@
 import {forwardRef, useEffect, useLayoutEffect, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
-import {ARCH, CHAPTERS, LAYERS, LINKS, PLATFORM, type Chapter} from '../content';
+import {ARCH, CHAPTERS, CONTACT_EVENT, LAYERS, LINKS, PLATFORM, type Chapter} from '../content';
 
 // One fixed copy block per chapter. Opacity / transform / blur are written every frame from scroll
 // progress (see App), so React renders these once.
@@ -110,6 +110,11 @@ export const Demo = forwardRef<HTMLDivElement, {video: React.RefObject<HTMLVideo
 /** 联系我们: opens the QR code over the page. It lives in <body>, outside the card's transform and zoom. */
 function Contact() {
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const show = () => setOpen(true);
+    window.addEventListener(CONTACT_EVENT, show);
+    return () => window.removeEventListener(CONTACT_EVENT, show);
+  }, []);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
