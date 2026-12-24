@@ -126,7 +126,7 @@ export const CHAPTERS: Chapter[] = [
     eyebrow: '06 — 场景演示',
     line1: '用一句话，',
     line2: '构建数字仿真场景。',
-    body: '场景生成、二三维可视化、座舱仿真、环境仿真与场景构建。',
+    body: '场景生成、二三维可视化、座舱仿真、环境仿真、场景构建与机动任务。',
     // shown by scroll position (fromScroll), not by journey progress
     span: [DEMO.at, DEMO.at],
     fadeIn: null,
@@ -194,6 +194,13 @@ export const DEMO_VIDEOS: DemoVideo[] = [
     body: 'TerrainStudio 是地形编辑与构建工具：用卫星图与 OSM 数据生成地形、道路和建筑，可手动画路、放楼、刷植被，并导出为 KolaVision 可直接载入的地形。',
     src: 'demo-terrainstudio.mp4',
     poster: 'demo-terrainstudio-poster.jpg',
+  },
+  {
+    id: 'tankmove',
+    title: '机动任务',
+    body: 'KolaSim 驱动坦克执行机动任务：驶向目标点、连续通过途经点、沿路线行进与往返巡逻，任务线和目的地在三维场景中实时标出。',
+    src: 'demo-tankmove.mp4',
+    poster: 'demo-tankmove-poster.jpg',
   },
 ];
 

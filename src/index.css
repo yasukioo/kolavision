@@ -187,7 +187,7 @@ body {
   margin-bottom: 10px;
 }
 
-/* every tile stays on screen: five in a row; two, two and a centred one on narrow screens */
+/* every tile stays on screen: six in a row; three rows of two on narrow screens */
 .demo-grid {
   display: flex;
   flex-wrap: wrap;
@@ -196,7 +196,7 @@ body {
   gap: 14px;
 }
 .demo-grid > article {
-  width: calc((100% - 4 * 14px) / 5);
+  width: calc((100% - 5 * 14px) / 6);
 }
 .demo-tile-body {
   font-size: 12.5px;
