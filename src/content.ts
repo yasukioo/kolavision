@@ -191,7 +191,7 @@ export const DEMO_VIDEOS: DemoVideo[] = [
   {
     id: 'citybuild',
     title: '场景构建',
-    body: '基于本地数据进行场景构建：从全球底图飞到厦门，叠加本地高清影像与地形高程，生成道路、建筑、植被和跨海高架桥。',
+    body: '在 TerrainStudio 中框选地区，用本地卫星图与 OSM 数据自动生成地形、道路和建筑；再手动画路、放楼、刷植被，重新生成后在三维中查看。',
     src: 'demo-citybuild.mp4',
     poster: 'demo-citybuild-poster.jpg',
   },
