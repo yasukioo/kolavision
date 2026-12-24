@@ -124,8 +124,8 @@ export const CHAPTERS: Chapter[] = [
     num: '06',
     rail: '场景演示',
     eyebrow: '06 — 场景演示',
-    line1: '看它',
-    line2: '实际运行。',
+    line1: '用一句话，',
+    line2: '构建数字仿真场景。',
     body: '场景生成、二三维可视化、座舱仿真、环境仿真与场景构建。',
     // shown by scroll position (fromScroll), not by journey progress
     span: [DEMO.at, DEMO.at],
