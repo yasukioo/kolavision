@@ -186,7 +186,7 @@ export const DEMO_VIDEOS: DemoVideo[] = [
     title: '环境仿真',
     body: '同一片海域在晴、阴、雨与昼夜之间切换，云层、光照和海面随之变化，视角可从空中延续到水下。',
     src: 'demo-environment.mp4',
-    poster: 'demo-environment-poster.jpg',
+    poster: 'demo-environment-storm-poster.jpg',
   },
   {
     id: 'citybuild',
